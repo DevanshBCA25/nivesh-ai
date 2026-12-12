@@ -81,6 +81,9 @@ npm run dev                   # http://localhost:3000
 
 **Kabhi bhi** `.env` ya service_role key GitHub pe commit mat karna.
 
+## Website live karna
+Poore steps: [DEPLOY.md](DEPLOY.md)
+
 ## Data sources
 - AMFI daily NAV (`NAVAll.txt`) → apna database (daily job)
 - NAV history: mfapi.in (free)
