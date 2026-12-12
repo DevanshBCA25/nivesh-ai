@@ -23,7 +23,7 @@ export default function CompareView() {
   useEffect(() => {
     if (symbols.length < 2) return;
     let live = true;
-    api<CompareResult>(`/stocks/compare?symbols=${symbols.join(",")}&years=${years}`)
+    api<CompareResult>(`/stocks/compare?symbols=${encodeURIComponent(symbols.join(","))}&years=${years}`)
       .then((d) => { if (live) { setData(d); setError(null); } })
       .catch((e) => { if (live) setError(e.message); });
     return () => { live = false; };
@@ -65,7 +65,7 @@ export default function CompareView() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-slate-500">
                 <tr><th className="p-3"></th>{shown.stocks.map((s) => (
-                  <th key={s.symbol} className="p-3"><Link href={`/stocks/${s.symbol}`} className="text-emerald-700 hover:underline">{s.symbol}</Link></th>
+                  <th key={s.symbol} className="p-3"><Link href={`/stocks/${encodeURIComponent(s.symbol)}`} className="text-emerald-700 hover:underline">{s.symbol}</Link></th>
                 ))}</tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -99,12 +99,15 @@ export default function CompareView() {
                 <Tooltip />
                 <Legend />
                 {shown.stocks.map((s, i) => (
-                  <Line key={s.symbol} type="monotone" dataKey={s.symbol} stroke={COLORS[i]} dot={false} strokeWidth={2} />
+                  <Line key={s.symbol} isAnimationActive={false} type="monotone" dataKey={s.symbol} stroke={COLORS[i]} dot={false} strokeWidth={2} />
                 ))}
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-1 text-xs text-slate-500">{shown.chart_note} Ye pichhla data hai, aage ka promise nahi.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {shown.chart_note} Ye pichhla data hai, aage ka promise nahi.
+            {shown.chart.length > 0 && ` Chart mein ${shown.chart[0].d} se ${shown.chart[shown.chart.length - 1].d} tak ka data hai.`}
+          </p>
         </>
       )}
     </div>

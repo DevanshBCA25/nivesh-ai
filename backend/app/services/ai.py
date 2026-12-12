@@ -95,7 +95,11 @@ async def _groq(prompt: str) -> str | None:
         return r.json()["choices"][0]["message"]["content"].strip()
 
 
-BANNED = ("guaranteed", "guarantee", "zaroor kharido", "must buy", "buy now", "sell now")
+BANNED = (
+    "guaranteed", "guarantee", "must buy", "buy now", "sell now", "strong buy", "target price",
+    "kharido", "kharid lo", "khareed lo", "kharidna chahiye", "becho", "bech do", "bechna chahiye",
+    "invest karo", "invest kar do", "pakka return", "100% return",
+)
 
 
 def _safe(text: str) -> bool:

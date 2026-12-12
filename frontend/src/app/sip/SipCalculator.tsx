@@ -96,7 +96,7 @@ export default function SipCalculator() {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tickFormatter={(v) => inrShort(Number(v))} tick={{ fontSize: 11 }} width={80} />
                 <Tooltip formatter={(v) => inr(Number(v))} />
-                <Bar dataKey="value">
+                <Bar dataKey="value" isAnimationActive={false}>
                   {chart.map((_, i) => <Cell key={i} fill={i === 0 ? "#94a3b8" : barColors[i - 1]} />)}
                 </Bar>
               </BarChart>

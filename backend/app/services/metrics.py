@@ -106,15 +106,43 @@ def rolling_return_range(series: pd.Series, years: int) -> RangeStats | None:
     )
 
 
-def best_available_range(series: pd.Series, preferred_years: int) -> RangeStats | None:
-    """Try the requested window, then shorter ones, so young funds still get a range."""
+def best_available_range(series: pd.Series, preferred_years: int, min_samples: int = 6) -> RangeStats | None:
+    """Try the requested window, then shorter ones, so young funds still get a range.
+    A window is used only if it has at least `min_samples` monthly observations."""
     for y in sorted({preferred_years, 5, 3, 1}, reverse=True):
         if y > preferred_years:
             continue
         r = rolling_return_range(series, y)
-        if r is not None:
+        if r is not None and r.samples >= min_samples:
             return r
     return None
+
+
+def since_inception_cagr(series: pd.Series) -> float | None:
+    s = _clean(series)
+    if len(s) < 2:
+        return None
+    years = (s.index[-1] - s.index[0]).days / DAYS_PER_YEAR
+    if years < 1:
+        return None
+    return float((s.iloc[-1] / s.iloc[0]) ** (1 / years) - 1)
+
+
+def sip_scenario_rates(series: pd.Series, years: int) -> tuple[tuple[float, float, float], RangeStats] | None:
+    """(worst, average, best) yearly rates for a SIP projection, from the fund's own history.
+
+    Uses rolling returns over min(years, 5)-year windows with at least 3 years of samples, so a
+    handful of lucky windows cannot set the range. The average is capped at the fund's
+    since-inception CAGR to stay conservative.
+    """
+    rng = best_available_range(series, min(years, 5), min_samples=36)
+    if rng is None:
+        return None
+    avg = rng.median
+    inception = since_inception_cagr(series)
+    if inception is not None:
+        avg = min(avg, inception)
+    return (min(rng.p10, avg), avg, max(rng.p90, avg)), rng
 
 
 # ---------- risk level ----------

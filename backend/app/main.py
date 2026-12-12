@@ -2,12 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.ratelimit import RateLimitMiddleware
 from app.routers import mf, quiz, stocks
 from app.schemas import DISCLAIMER
 
 app = FastAPI(title="Nivesh AI API", version="0.1.0",
               description="Educational analysis of Indian mutual funds, SIPs and stocks. Not investment advice.")
 
+app.add_middleware(RateLimitMiddleware, per_minute=get_settings().rate_limit_per_minute)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_list,

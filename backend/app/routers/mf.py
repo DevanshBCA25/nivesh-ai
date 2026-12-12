@@ -136,13 +136,13 @@ async def sip(req: SipRequest):
         meta, nav = await mf_data.scheme_history(req.scheme_code)
     except Exception:
         raise HTTPException(status_code=502, detail="NAV data abhi load nahi ho paya.")
-    rng = metrics.best_available_range(nav, min(req.years, 10))
-    if rng is None:
+    picked = metrics.sip_scenario_rates(nav, req.years)
+    if picked is None:
         out = sip_projection(req, req.assumed_rates, "assumed")
         out["note"] = "Is fund ka itna purana data nahi hai, isliye general assumption use kiya."
         return out
-    # p10 / median / p90 of past rolling returns: avoids one freak window dominating
-    out = sip_projection(req, (rng.p10, rng.median, rng.p90), "historical_rolling")
+    rates, rng = picked
+    out = sip_projection(req, rates, "historical_rolling")
     out["range_stats"] = rng.__dict__
     out["scheme_name"] = meta.get("scheme_name")
     return out

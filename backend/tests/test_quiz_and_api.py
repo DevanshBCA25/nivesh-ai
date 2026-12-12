@@ -111,3 +111,41 @@ def test_summary_survives_failed_scheme(monkeypatch):
     monkeypatch.setattr(mf_data, "scheme_history", boom)
     r = client.get("/mf/summary?codes=1")
     assert r.status_code == 200 and r.json()["results"][0]["risk"]["level"] == "Unknown"
+
+
+def test_parse_amfi_new_layout_with_plan_option():
+    text = """Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+
+Open Ended Schemes(Children's Fund - Childrens' Fund)
+
+Axis Mutual Fund
+
+135762;INF846K01WO1;-;Axis Children's Fund;Direct Plan;Growth Option;31.9065;11-Dec-2026
+"""
+    r = mf_data.parse_amfi_navall(text)[0]
+    assert r["nav"] == 31.9065 and r["nav_date"] == "11-Dec-2026"
+    assert r["scheme_name"] == "Axis Children's Fund - Direct Plan - Growth Option"
+    assert r["amc"] == "Axis Mutual Fund"
+
+
+def test_active_schemes_drops_stale():
+    rows = [
+        {"scheme_code": 1, "scheme_name": "A", "nav_date": "11-Dec-2026", "category": None, "amc": None},
+        {"scheme_code": 2, "scheme_name": "B", "nav_date": "02-Jul-2018", "category": None, "amc": None},
+    ]
+    assert [r["scheme_code"] for r in mf_data.active_schemes_from_amfi(rows)] == [1]
+
+
+def test_rate_limit():
+    from fastapi import FastAPI
+    from app.ratelimit import RateLimitMiddleware
+    a = FastAPI()
+    a.add_middleware(RateLimitMiddleware, per_minute=3)
+
+    @a.get("/x")
+    def x():
+        return {}
+
+    c = TestClient(a)
+    codes = [c.get("/x").status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]

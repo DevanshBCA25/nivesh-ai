@@ -80,3 +80,16 @@ def test_historical_sip_outcomes_constant_nav():
     s = pd.Series(10.0, index=pd.bdate_range("2018-01-01", "2024-01-01"))
     out = metrics.historical_sip_outcomes(s, 3)
     assert out and all(x == pytest.approx(1.0) for x in out)
+
+
+def test_sip_scenario_rates_ordered_and_capped():
+    s = make_series(years=9, annual=0.12, noise=0.01)
+    rates, rng = metrics.sip_scenario_rates(s, 10)
+    worst, avg, best = rates
+    assert worst <= avg <= best
+    assert rng.window_years == 5 and rng.samples >= 36
+    assert avg <= metrics.since_inception_cagr(s) + 1e-9
+
+
+def test_sip_scenario_rates_none_for_young_fund():
+    assert metrics.sip_scenario_rates(make_series(years=1.5), 5) is None

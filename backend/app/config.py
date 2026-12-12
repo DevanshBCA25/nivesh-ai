@@ -17,8 +17,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     risk_free_rate: float = 0.065
     mfapi_base: str = "https://api.mfapi.in"
-    amfi_nav_url: str = "https://www.amfiindia.com/spages/NAVAll.txt"
+    amfi_nav_url: str = "https://portal.amfiindia.com/spages/NAVAll.txt"
     local_db_path: str = "data/market.db"
+    rate_limit_per_minute: int = 90
 
     @property
     def cors_list(self) -> list[str]:

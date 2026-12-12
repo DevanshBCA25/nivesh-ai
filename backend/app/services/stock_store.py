@@ -7,6 +7,7 @@ Both expose the same methods.
 from __future__ import annotations
 
 import sqlite3
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -41,7 +42,9 @@ def _history_frame(records: list[dict]) -> pd.DataFrame:
 class SqliteStore:
     def __init__(self, path: str):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path, check_same_thread=False)
+        # one connection shared by FastAPI's worker threads: guard every use with a lock
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=30)
+        self.lock = threading.Lock()
         self.db.executescript("""
             create table if not exists stock_eod (symbol text, series text, trade_date text, open real, high real,
               low real, close real, prev_close real, volume integer, turnover real,
@@ -52,7 +55,7 @@ class SqliteStore:
               primary key (index_name, trade_date));
         """)
 
-    def save_day(self, stocks: list[dict], indices: list[dict]) -> None:
+    def _save_day(self, stocks: list[dict], indices: list[dict]) -> None:
         self.db.executemany(
             f"insert or replace into stock_eod ({','.join(EOD_COLS)}) values ({','.join('?' * len(EOD_COLS))})",
             [tuple(r.get(c) for c in EOD_COLS) for r in stocks])
@@ -63,32 +66,52 @@ class SqliteStore:
         self.db.executemany("insert or replace into index_eod values (:index_name,:trade_date,:close)", indices)
         self.db.commit()
 
-    def search(self, q: str, limit: int = 20) -> list[dict]:
+    def _search(self, q: str, limit: int = 20) -> list[dict]:
         like = f"%{q.strip()}%"
         cur = self.db.execute(
             "select symbol, name from stock_master where symbol like ? or name like ? "
             "order by (upper(symbol) = upper(?)) desc, length(symbol) limit ?", (like, like, q.strip(), limit))
         return [{"symbol": s, "name": n} for s, n in cur.fetchall()]
 
-    def info(self, symbol: str) -> dict | None:
+    def _info(self, symbol: str) -> dict | None:
         row = self.db.execute("select symbol, name, isin, series, last_date from stock_master where symbol = ?",
                               (symbol,)).fetchone()
         return dict(zip(["symbol", "name", "isin", "series", "last_date"], row)) if row else None
 
-    def history(self, symbol: str, series: str) -> pd.DataFrame:
+    def _history(self, symbol: str, series: str) -> pd.DataFrame:
         cur = self.db.execute(
             "select trade_date, close, prev_close, volume, turnover, high, low from stock_eod "
             "where symbol = ? and series = ? order by trade_date", (symbol, series))
         cols = ["trade_date", "close", "prev_close", "volume", "turnover", "high", "low"]
         return _history_frame([dict(zip(cols, r)) for r in cur.fetchall()])
 
-    def index_history(self, name: str = NIFTY) -> pd.Series:
+    def _index_history(self, name: str = NIFTY) -> pd.Series:
         cur = self.db.execute("select trade_date, close from index_eod where index_name = ? order by trade_date",
                               (name,))
         rows = cur.fetchall()
         if not rows:
             return pd.Series(dtype=float)
         return pd.Series([c for _, c in rows], index=pd.to_datetime([d for d, _ in rows]))
+
+    def save_day(self, *a, **k):
+        with self.lock:
+            return self._save_day(*a, **k)
+
+    def search(self, *a, **k):
+        with self.lock:
+            return self._search(*a, **k)
+
+    def info(self, *a, **k):
+        with self.lock:
+            return self._info(*a, **k)
+
+    def history(self, *a, **k):
+        with self.lock:
+            return self._history(*a, **k)
+
+    def index_history(self, *a, **k):
+        with self.lock:
+            return self._index_history(*a, **k)
 
 
 class SupabaseStore:

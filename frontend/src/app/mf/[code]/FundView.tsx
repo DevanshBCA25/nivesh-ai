@@ -30,7 +30,7 @@ export default function FundView() {
         {data.meta.fund_house} · {data.meta.scheme_category} · NAV ₹{data.latest_nav.toFixed(2)} ({data.latest_date})
       </p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="1 saal return" value={pct(data.returns["1y"])} />
         <Stat label="3 saal (saalana)" value={pct(data.returns["3y"])} />
         <Stat label="5 saal (saalana)" value={pct(data.returns["5y"])} />
@@ -67,7 +67,7 @@ export default function FundView() {
             <XAxis dataKey="d" tick={{ fontSize: 11 }} minTickGap={60} />
             <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} width={50} />
             <Tooltip formatter={(v) => [`₹${Number(v).toFixed(2)}`, "NAV"]} />
-            <Area type="monotone" dataKey="v" stroke="#059669" fill="#a7f3d0" strokeWidth={2} />
+            <Area isAnimationActive={false} type="monotone" dataKey="v" stroke="#059669" fill="#a7f3d0" strokeWidth={2} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
