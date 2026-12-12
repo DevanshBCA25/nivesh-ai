@@ -1,0 +1,23 @@
+name: Daily NAV refresh
+
+on:
+  schedule:
+    - cron: "30 17 * * 1-6"   # 11:00 PM IST, after AMFI publishes NAVs
+  workflow_dispatch:
+
+jobs:
+  amfi:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.ingest_amfi
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

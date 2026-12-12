@@ -1,0 +1,29 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.routers import mf, quiz
+from app.schemas import DISCLAIMER
+
+app = FastAPI(title="Nivesh AI API", version="0.1.0",
+              description="Educational analysis of Indian mutual funds and SIPs. Not investment advice.")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_list,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+app.include_router(quiz.router)
+app.include_router(mf.router)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/disclaimer")
+def disclaimer():
+    return {"text": DISCLAIMER}
