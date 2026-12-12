@@ -2,11 +2,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import mf, quiz
+from app.routers import mf, quiz, stocks
 from app.schemas import DISCLAIMER
 
 app = FastAPI(title="Nivesh AI API", version="0.1.0",
-              description="Educational analysis of Indian mutual funds and SIPs. Not investment advice.")
+              description="Educational analysis of Indian mutual funds, SIPs and stocks. Not investment advice.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -17,6 +17,7 @@ app.add_middleware(
 
 app.include_router(quiz.router)
 app.include_router(mf.router)
+app.include_router(stocks.router)
 
 
 @app.get("/health")

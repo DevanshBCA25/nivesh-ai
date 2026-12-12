@@ -56,11 +56,14 @@ npm run build
 - [x] v1: structure, risk-profile quiz, MF analyzer (returns, volatility, Sharpe,
       drawdown, risk level), SIP goal calculator with best/avg/worst range, AI explain
 - [x] v2: Supabase login (email magic link), save quiz result, MF watchlist
-- [ ] v3: NSE Bhavcopy ingest, stock health report, beta/volatility risk meter, compare stocks
+- [x] v3: NSE Bhavcopy ingest (own DB, split/bonus adjusted), stock health report, beta/volatility
+      risk meter, compare stocks. Next for stocks: fundamentals from NSE/BSE result filings
 - [ ] v4: portfolio tracker, screener, alerts, news AI summary
 - [ ] v5: live prices via broker API
 
 ## Conventions
 - Metrics live in `backend/app/services/metrics.py` as pure functions with tests.
 - Any new number shown to users needs a test and a one-line plain-language explanation.
+- Stock data lives in our own DB: `app/services/stock_store.py` (Supabase in prod, SQLite
+  `backend/data/market.db` locally). Fill it with `python -m scripts.ingest_nse`.
 - Keep all secrets in env vars (`.env`, never committed). See `.env.example` files.

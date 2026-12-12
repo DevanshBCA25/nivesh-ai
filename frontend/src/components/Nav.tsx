@@ -4,6 +4,8 @@ import AuthButton from "./AuthButton";
 const links = [
   { href: "/quiz", label: "Risk Quiz" },
   { href: "/mf", label: "Mutual Funds" },
+  { href: "/stocks", label: "Stocks" },
+  { href: "/compare", label: "Compare" },
   { href: "/sip", label: "SIP Calculator" },
 ];
 

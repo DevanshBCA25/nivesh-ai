@@ -1,4 +1,5 @@
 -- Nivesh AI schema. Run in Supabase SQL editor.
+-- Safe to run again after updates (every statement is idempotent).
 
 -- ---------- reference data (filled by the daily job, readable by everyone) ----------
 create table if not exists mf_schemes (
@@ -20,14 +21,35 @@ create table if not exists mf_nav (
 );
 create index if not exists mf_nav_date_idx on mf_nav (nav_date);
 
--- v3: NSE Bhavcopy EOD prices
+-- v3: NSE Bhavcopy EOD prices (own stock database)
+create table if not exists stock_master (
+  symbol    text primary key,
+  name      text,
+  isin      text,
+  series    text,
+  last_date date
+);
+
 create table if not exists stock_eod (
   symbol     text not null,
   series     text not null default 'EQ',
   trade_date date not null,
   open numeric, high numeric, low numeric, close numeric,
-  volume bigint,
+  prev_close numeric,              -- NSE adjusted previous close, used to detect splits/bonus
+  volume     bigint,
+  turnover   numeric,
   primary key (symbol, series, trade_date)
+);
+-- for databases created before v3
+alter table stock_eod add column if not exists prev_close numeric;
+alter table stock_eod add column if not exists turnover numeric;
+create index if not exists stock_eod_date_idx on stock_eod (trade_date);
+
+create table if not exists index_eod (
+  index_name text not null,
+  trade_date date not null,
+  close      numeric not null,
+  primary key (index_name, trade_date)
 );
 
 -- ---------- user data (each user sees only their own rows) ----------
@@ -69,21 +91,34 @@ create table if not exists sip_plans (
 alter table mf_schemes   enable row level security;
 alter table mf_nav       enable row level security;
 alter table stock_eod    enable row level security;
+alter table stock_master enable row level security;
+alter table index_eod    enable row level security;
 alter table profiles     enable row level security;
 alter table risk_profiles enable row level security;
 alter table watchlist    enable row level security;
 alter table sip_plans    enable row level security;
 
+drop policy if exists "public read schemes" on mf_schemes;
 create policy "public read schemes" on mf_schemes for select using (true);
-create policy "public read nav"     on mf_nav     for select using (true);
-create policy "public read eod"     on stock_eod  for select using (true);
+drop policy if exists "public read nav" on mf_nav;
+create policy "public read nav" on mf_nav     for select using (true);
+drop policy if exists "public read eod" on stock_eod;
+create policy "public read eod" on stock_eod  for select using (true);
+drop policy if exists "public read stocks" on stock_master;
+create policy "public read stocks" on stock_master for select using (true);
+drop policy if exists "public read index" on index_eod;
+create policy "public read index" on index_eod  for select using (true);
 -- writes to reference tables only via service_role key (bypasses RLS)
 
+drop policy if exists "own profile" on profiles;
 create policy "own profile" on profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "own risk profiles" on risk_profiles;
 create policy "own risk profiles" on risk_profiles
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own watchlist" on watchlist;
 create policy "own watchlist" on watchlist
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own sip plans" on sip_plans;
 create policy "own sip plans" on sip_plans
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

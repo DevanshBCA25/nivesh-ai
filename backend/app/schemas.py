@@ -6,6 +6,12 @@ DISCLAIMER = (
     "Nivesh se pehle SEBI registered investment adviser se salah lein."
 )
 
+STOCK_DISCLAIMER = (
+    "Ye sirf educational analysis hai, investment advice ya stock recommendation nahi. "
+    "Hum SEBI registered research analyst nahi hain. Pichhla performance future ki guarantee nahi hai. "
+    "Investments in securities market are subject to market risks. Nivesh se pehle SEBI registered adviser se salah lein."
+)
+
 
 class QuizAnswers(BaseModel):
     answers: dict[str, int]

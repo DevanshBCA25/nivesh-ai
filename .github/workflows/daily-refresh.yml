@@ -1,4 +1,4 @@
-name: Daily NAV refresh
+name: Daily data refresh (AMFI NAV + NSE EOD)
 
 on:
   schedule:
@@ -18,6 +18,23 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m scripts.ingest_amfi
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+  nse:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      # NSE sometimes blocks cloud IPs; if this fails often, run it from your laptop instead
+      - run: python -m scripts.ingest_nse
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

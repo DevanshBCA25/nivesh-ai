@@ -180,3 +180,52 @@ def historical_sip_outcomes(series: pd.Series, years: int) -> list[float]:
         final_value = units * navs[start + months]
         out.append(float(final_value / months))
     return out
+
+
+# ---------- stocks ----------
+
+def adjust_for_corporate_actions(close: pd.Series, prev_close: pd.Series, threshold: float = 0.05) -> pd.Series:
+    """Back-adjust raw closes for splits / bonus issues.
+
+    On an ex-date NSE reports an *adjusted* previous close in the bhavcopy. So
+    prev_close[t] / close[t-1] gives the adjustment factor (0.5 for a 1:1 bonus or 2-for-1 split).
+    Small gaps (rounding, missing days) are ignored using `threshold`.
+    """
+    close = close.astype(float)
+    factor = (prev_close.astype(float) / close.shift(1)).fillna(1.0)
+    factor = factor.where((factor - 1).abs() > threshold, 1.0)
+    # product of all factors strictly after each date
+    after = factor[::-1].cumprod()[::-1].shift(-1).fillna(1.0)
+    return close * after
+
+
+def beta(stock: pd.Series, index: pd.Series, years: float = 1) -> float | None:
+    """How much the stock moves when the index moves 1% (daily returns, last `years`)."""
+    s, i = _clean(stock), _clean(index)
+    if s.empty or i.empty:
+        return None
+    df = pd.concat({"s": s.pct_change(), "i": i.pct_change()}, axis=1, join="inner").dropna()
+    df = df[df.index >= df.index[-1] - pd.Timedelta(days=round(years * DAYS_PER_YEAR))] if len(df) else df
+    if len(df) < 60:
+        return None
+    var = df["i"].var()
+    return float(df["s"].cov(df["i"]) / var) if var else None
+
+
+def range_52w(close: pd.Series) -> dict | None:
+    s = _clean(close)
+    if s.empty:
+        return None
+    last = s[s.index >= s.index[-1] - pd.Timedelta(days=365)]
+    hi, lo, cur = float(last.max()), float(last.min()), float(s.iloc[-1])
+    return {"high": hi, "low": lo, "current": cur,
+            "from_high": cur / hi - 1, "position": (cur - lo) / (hi - lo) if hi > lo else 1.0}
+
+
+def stock_risk_level(vol: float | None, mdd: float | None, b: float | None) -> dict:
+    """Risk compared with other stocks (stocks are riskier than most funds by nature)."""
+    if vol is None:
+        return {"level": "Unknown", "score": None}
+    score = round(min(vol / 0.60, 1) * 60 + min(abs(mdd or 0) / 0.80, 1) * 25 + min(max(b or 1, 0) / 2, 1) * 15)
+    level = "Low" if score < 35 else "Medium" if score < 55 else "High"
+    return {"level": level, "score": score}

@@ -30,7 +30,7 @@ def _fmt_pct(x):
 def rule_based_explanation(facts: dict) -> str:
     """Used when no AI key is set or the AI call fails."""
     lines = []
-    name = facts.get("name", "Is fund")
+    name = facts.get("name") or ("Ye stock" if facts.get("type") == "stock" else "Is fund")
     r1, r3, r5 = facts.get("cagr_1y"), facts.get("cagr_3y"), facts.get("cagr_5y")
     if r3 is not None:
         lines.append(f"{name} ne pichhle 3 saal mein saalana lagbhag {_fmt_pct(r3)} return diya hai.")
@@ -40,10 +40,13 @@ def rule_based_explanation(facts: dict) -> str:
         lines.append(f"5 saal ka saalana return {_fmt_pct(r5)} raha.")
     vol = facts.get("volatility")
     if vol is not None:
-        lines.append(f"Iski NAV saal bhar mein average {_fmt_pct(vol)} tak upar-neeche hoti hai (volatility).")
+        lines.append(f"Iska price/NAV saal bhar mein average {_fmt_pct(vol)} tak upar-neeche hoti hai (volatility).")
     mdd = facts.get("max_drawdown")
     if mdd is not None:
         lines.append(f"Sabse buri giravat {_fmt_pct(abs(mdd))} ki thi, yaani itna temporary nuksaan dekhna pad sakta hai.")
+    b = facts.get("beta")
+    if b is not None:
+        lines.append(f"Beta {b:.2f} hai: market 1% hile to ye lagbhag {b:.1f}% hilta hai.")
     risk = facts.get("risk_level")
     if risk and risk != "Unknown":
         lines.append(f"Is hisaab se risk level: {risk}.")

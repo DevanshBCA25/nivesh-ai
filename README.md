@@ -12,6 +12,25 @@ Ye investment advice nahi hai (SEBI rules ke hisaab se, dekho `CLAUDE.md`).
 - **AI explanation** Hinglish mein (Gemini free tier, phir Groq, aur bina key ke rule-based)
 - Supabase schema (users, risk profiles, watchlist, NAV tables) + daily AMFI NAV refresh (GitHub Actions)
 
+## v3 mein kya naya hai (Stocks)
+- **Apna stock database**: NSE ki daily bhavcopy se (splits/bonus apne aap adjust)
+- **Stock health report**: 1/3/5 saal return vs Nifty 50, beta, volatility, sabse buri giravat,
+  52-week range, roz ki trading, risk meter, "achhi baatein" aur "dhyan dene wali baatein"
+- **Compare**: 2-5 stocks ek table aur ek chart mein
+
+### Stock data bharne ke steps (ek baar)
+```bash
+cd backend
+.venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
+python -m scripts.ingest_nse --from 2023-12-01   # ~3 saal ka data, 20-30 minute
+```
+Supabase keys `backend/.env` mein hain to data Supabase mein jaayega, warna laptop pe
+`backend/data/market.db` mein. Uske baad roz ka data GitHub Actions khud laata hai
+(agar NSE GitHub ko block kare to roz shaam 7 baje ke baad `python -m scripts.ingest_nse` chala lo).
+
+Supabase free plan mein 500 MB jagah hai; 3 saal ka data lagbhag 250-300 MB leta hai.
+Pehle se bana Supabase hai to `supabase/schema.sql` dobara poora run karo (safe hai).
+
 ## v2 mein kya naya hai
 - **Login** email link se (password nahi), Supabase Auth
 - **Quiz result** account mein save hota hai, Account page pe history

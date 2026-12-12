@@ -50,3 +50,30 @@ export interface SipResult {
   scheme_name?: string;
   note?: string;
 }
+
+export interface Range52w { high: number; low: number; current: number; from_high: number; position: number }
+
+export interface StockReport {
+  symbol: string; name: string | null; isin: string | null; series: string;
+  last_close: number; last_date: string; history_start: string;
+  returns: { "1y": number | null; "3y": number | null; "5y": number | null };
+  nifty_1y: number | null;
+  volatility_1y: number | null; max_drawdown: number | null; beta_1y: number | null; sharpe_1y: number | null;
+  range_52w: Range52w | null; avg_daily_turnover_90d: number | null;
+  risk: { level: RiskLevel; score: number | null };
+  positives: string[]; watch_points: string[]; data_note: string;
+  chart: { d: string; v: number }[];
+  ai?: { source: string; text: string };
+  disclaimer: string;
+}
+
+export interface CompareRow {
+  symbol: string; name: string | null;
+  returns: { "1y": number | null; "3y": number | null; "5y": number | null };
+  volatility_1y: number | null; max_drawdown: number | null; beta_1y: number | null; sharpe_1y: number | null;
+  range_52w: Range52w | null; risk: { level: RiskLevel; score: number | null };
+}
+
+export interface CompareResult {
+  stocks: CompareRow[]; chart: Record<string, number | string>[]; chart_note: string; disclaimer: string;
+}

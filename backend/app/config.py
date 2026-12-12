@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     risk_free_rate: float = 0.065
     mfapi_base: str = "https://api.mfapi.in"
     amfi_nav_url: str = "https://www.amfiindia.com/spages/NAVAll.txt"
+    local_db_path: str = "data/market.db"
 
     @property
     def cors_list(self) -> list[str]:
