@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.config import get_settings
@@ -13,6 +15,41 @@ async def search(q: str = Query(min_length=2, max_length=80)):
         return {"results": await mf_data.search_schemes(q)}
     except Exception:
         raise HTTPException(status_code=502, detail="Fund list abhi load nahi ho payi, thodi der baad try karein.")
+
+
+MAX_SUMMARY_CODES = 30
+
+
+async def _summary_one(code: int) -> dict:
+    try:
+        meta, nav = await mf_data.scheme_history(code)
+    except Exception:
+        return {"scheme_code": code, "scheme_name": None, "latest_nav": None,
+                "returns": {"1y": None, "3y": None}, "risk": {"level": "Unknown", "score": None},
+                "error": "data load nahi hua"}
+    if nav.empty:
+        return {"scheme_code": code, "scheme_name": meta.get("scheme_name"), "latest_nav": None,
+                "returns": {"1y": None, "3y": None}, "risk": {"level": "Unknown", "score": None}}
+    vol = metrics.annual_volatility(nav, 3)
+    return {
+        "scheme_code": code,
+        "scheme_name": meta.get("scheme_name"),
+        "latest_nav": float(nav.iloc[-1]),
+        "returns": {"1y": metrics.point_to_point_cagr(nav, 1), "3y": metrics.point_to_point_cagr(nav, 3)},
+        "risk": metrics.risk_level(vol, metrics.max_drawdown(nav)),
+    }
+
+
+@router.get("/summary")
+async def summary(codes: str = Query(min_length=1, max_length=400)):
+    """Short stats for many schemes at once (used by the watchlist)."""
+    try:
+        parsed = list(dict.fromkeys(int(c) for c in codes.split(",") if c.strip()))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="codes sirf numbers hone chahiye, comma se alag")
+    if not parsed or len(parsed) > MAX_SUMMARY_CODES:
+        raise HTTPException(status_code=422, detail=f"1 se {MAX_SUMMARY_CODES} codes tak bhejo")
+    return {"results": await asyncio.gather(*(_summary_one(c) for c in parsed)), "disclaimer": DISCLAIMER}
 
 
 def analyze_series(nav, risk_free: float) -> dict:

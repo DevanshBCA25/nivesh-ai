@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/useAuth";
 
 interface Question { id: string; text: string; options: { label: string; score: number }[] }
 interface Result {
@@ -16,6 +18,8 @@ export default function QuizPage() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<"yes" | "no" | null>(null);
+  const { user, enabled } = useAuth();
 
   useEffect(() => {
     api<{ questions: Question[] }>("/quiz/questions")
@@ -35,12 +39,18 @@ export default function QuizPage() {
       const r = await api<Result>("/quiz/score", { method: "POST", body: JSON.stringify({ answers: next }) });
       setResult(r);
       localStorage.setItem("riskProfile", JSON.stringify({ profile: r.profile, score: r.score }));
+      if (supabase && user) {
+        const { error: dbErr } = await supabase.from("risk_profiles").insert({
+          user_id: user.id, answers: next, score: r.score, profile: r.profile,
+        });
+        setSaved(dbErr ? "no" : "yes");
+      }
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
-  function restart() { setAnswers({}); setStep(0); setResult(null); }
+  function restart() { setAnswers({}); setStep(0); setResult(null); setSaved(null); }
 
   if (error) return <p className="text-red-600">{error}</p>;
   if (!questions.length) return <p>Load ho raha hai...</p>;
@@ -67,6 +77,11 @@ export default function QuizPage() {
             Comfortable risk levels: {result.suits_risk_levels.join(", ")}. Fund page pe har fund ka risk level dikhta hai, aap match kar sakte ho.
           </p>
         </div>
+        {saved === "yes" && <p className="mt-3 text-sm text-emerald-700">Aapke account mein save ho gaya.</p>}
+        {saved === "no" && <p className="mt-3 text-sm text-red-600">Account mein save nahi ho paya.</p>}
+        {enabled && !user && (
+          <p className="mt-3 text-sm"><Link href="/login" className="text-emerald-700 underline">Login karo</Link> taaki result save rahe.</p>
+        )}
         <p className="mt-3 text-xs text-slate-500">{result.disclaimer}</p>
         <div className="mt-6 flex gap-3">
           <Link href="/mf" className="rounded-lg bg-emerald-600 px-4 py-2 text-white">Funds check karo</Link>

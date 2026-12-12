@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import RiskMeter from "@/components/RiskMeter";
 import Stat from "@/components/Stat";
+import WatchButton from "@/components/WatchButton";
 import { api, type FundAnalysis } from "@/lib/api";
 import { pct } from "@/lib/format";
 
@@ -74,9 +75,12 @@ export default function FundView() {
         NAV history {data.history_start} se. Expense ratio: {data.expense_ratio !== null ? pct(data.expense_ratio, 2) : "jaldi aayega"}.
       </p>
 
-      <Link href={`/sip?scheme=${data.scheme_code}`} className="mt-6 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-white">
-        Is fund ke data se SIP range dekho
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Link href={`/sip?scheme=${data.scheme_code}`} className="rounded-lg bg-emerald-600 px-4 py-2 text-white">
+          Is fund ke data se SIP range dekho
+        </Link>
+        <WatchButton code={data.scheme_code} />
+      </div>
     </div>
   );
 }

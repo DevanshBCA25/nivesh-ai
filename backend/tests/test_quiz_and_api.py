@@ -88,3 +88,26 @@ def test_sip_endpoint_assumed():
     r = client.post("/mf/sip", json={"monthly": 1000, "years": 5})
     assert r.status_code == 200 and r.json()["basis"] == "assumed"
     assert r.json()["invested"] == 60000
+
+
+def test_summary_endpoint(fake_history):
+    r = client.get("/mf/summary?codes=123,456,123")
+    assert r.status_code == 200
+    res = r.json()["results"]
+    assert [x["scheme_code"] for x in res] == [123, 456]  # de-duplicated, order kept
+    assert res[0]["risk"]["level"] in {"Low", "Medium", "High"}
+    assert res[0]["returns"]["3y"] is not None
+
+
+def test_summary_rejects_bad_codes():
+    assert client.get("/mf/summary?codes=abc").status_code == 422
+    too_many = ",".join(str(i) for i in range(40))
+    assert client.get(f"/mf/summary?codes={too_many}").status_code == 422
+
+
+def test_summary_survives_failed_scheme(monkeypatch):
+    async def boom(code):
+        raise RuntimeError("down")
+    monkeypatch.setattr(mf_data, "scheme_history", boom)
+    r = client.get("/mf/summary?codes=1")
+    assert r.status_code == 200 and r.json()["results"][0]["risk"]["level"] == "Unknown"

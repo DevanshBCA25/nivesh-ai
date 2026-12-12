@@ -55,7 +55,7 @@ npm run build
 ## Roadmap
 - [x] v1: structure, risk-profile quiz, MF analyzer (returns, volatility, Sharpe,
       drawdown, risk level), SIP goal calculator with best/avg/worst range, AI explain
-- [ ] v2: Supabase login, save quiz result, watchlist
+- [x] v2: Supabase login (email magic link), save quiz result, MF watchlist
 - [ ] v3: NSE Bhavcopy ingest, stock health report, beta/volatility risk meter, compare stocks
 - [ ] v4: portfolio tracker, screener, alerts, news AI summary
 - [ ] v5: live prices via broker API

@@ -3,7 +3,7 @@
 Indian retail investors ke liye mutual fund aur SIP ka **educational** analysis, simple Hinglish mein.
 Ye investment advice nahi hai (SEBI rules ke hisaab se, dekho `CLAUDE.md`).
 
-## v1 mein kya hai
+## Features (v1)
 - **Risk-profile quiz** (7 sawaal) → Conservative / Moderate / Aggressive
 - **Mutual fund analyzer**: 1/3/5 saal return, volatility, sabse buri giravat, Sharpe ratio,
   Low/Medium/High risk meter, pichhle rolling returns ki range, NAV chart
@@ -11,6 +11,26 @@ Ye investment advice nahi hai (SEBI rules ke hisaab se, dekho `CLAUDE.md`).
   goal ke liye kitna SIP chahiye
 - **AI explanation** Hinglish mein (Gemini free tier, phir Groq, aur bina key ke rule-based)
 - Supabase schema (users, risk profiles, watchlist, NAV tables) + daily AMFI NAV refresh (GitHub Actions)
+
+## v2 mein kya naya hai
+- **Login** email link se (password nahi), Supabase Auth
+- **Quiz result** account mein save hota hai, Account page pe history
+- **Watchlist**: fund page pe "Watchlist mein daalo", Watchlist page pe sabka return aur risk ek saath
+
+### Login chalu karne ke steps (ek baar)
+1. supabase.com pe free project banao (region: Mumbai).
+2. **SQL Editor** → `supabase/schema.sql` ka poora content paste karke **Run**.
+3. **Project Settings → API**: "Project URL" aur "publishable / anon" key copy karo.
+4. `frontend/.env.local` mein daalo:
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=xxxx
+   ```
+5. **Authentication → URL Configuration**: Site URL `http://localhost:3000`, aur Redirect URLs mein
+   `http://localhost:3000/**` add karo (website live hone pe Vercel URL bhi).
+6. Frontend restart karo (`npm run dev`). Ab menu mein "Login" dikhega.
+
+Supabase keys na hon to bhi app chalta hai, bas Login/Watchlist chhup jaate hain.
 
 ## Local pe chalao
 ```bash
