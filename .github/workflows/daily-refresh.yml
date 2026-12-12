@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 17 * * 1-6"   # 11:00 PM IST, after AMFI publishes NAVs
   workflow_dispatch:
+    inputs:
+      from_date:
+        description: "Stock backfill start date (YYYY-MM-DD). Khaali = sirf aaj ka data"
+        required: false
+        default: ""
 
 jobs:
   amfi:
@@ -21,9 +26,11 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FROM_DATE: ${{ github.event.inputs.from_date }}
 
   nse:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: backend
@@ -34,7 +41,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       # NSE sometimes blocks cloud IPs; if this fails often, run it from your laptop instead
-      - run: python -m scripts.ingest_nse
+      - run: |
+          if [ -n "$FROM_DATE" ]; then python -m scripts.ingest_nse --from "$FROM_DATE"; else python -m scripts.ingest_nse; fi
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FROM_DATE: ${{ github.event.inputs.from_date }}
