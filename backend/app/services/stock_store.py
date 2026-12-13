@@ -15,6 +15,7 @@ import httpx
 import pandas as pd
 
 from app.config import get_settings
+from app.services.supabase_rest import check, server_headers
 
 NIFTY = "Nifty 50"
 EOD_COLS = ["symbol", "series", "trade_date", "open", "high", "low", "close", "prev_close", "volume", "turnover"]
@@ -119,7 +120,7 @@ class SupabaseStore:
 
     def __init__(self, url: str, key: str):
         self.base = f"{url}/rest/v1"
-        self.headers = {"apikey": key, "Authorization": f"Bearer {key}"}
+        self.headers = server_headers(key)
 
     def _client(self) -> httpx.Client:
         return httpx.Client(timeout=60, headers=self.headers)
@@ -128,7 +129,7 @@ class SupabaseStore:
         for i in range(0, len(rows), self.PAGE):
             r = c.post(f"{self.base}/{table}?on_conflict={conflict}", json=rows[i:i + self.PAGE],
                        headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
-            r.raise_for_status()
+            check(r)
 
     def _get_all(self, table: str, params: dict) -> list[dict]:
         out: list[dict] = []
@@ -136,7 +137,7 @@ class SupabaseStore:
             offset = 0
             while True:
                 r = c.get(f"{self.base}/{table}", params={**params, "limit": self.PAGE, "offset": offset})
-                r.raise_for_status()
+                check(r)
                 batch = r.json()
                 out.extend(batch)
                 if len(batch) < self.PAGE:
@@ -157,7 +158,7 @@ class SupabaseStore:
             r = c.get(f"{self.base}/stock_master", params={
                 "select": "symbol,name", "or": f"(symbol.ilike.*{safe}*,name.ilike.*{safe}*)",
                 "order": "symbol", "limit": limit})
-            r.raise_for_status()
+            check(r)
             rows = r.json()
         rows.sort(key=lambda x: (x["symbol"].upper() != q.strip().upper(), len(x["symbol"])))
         return rows

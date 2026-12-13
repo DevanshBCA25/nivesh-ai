@@ -149,3 +149,10 @@ def test_rate_limit():
     c = TestClient(a)
     codes = [c.get("/x").status_code for _ in range(4)]
     assert codes == [200, 200, 200, 429]
+
+
+def test_supabase_headers_for_both_key_types():
+    from app.services.supabase_rest import server_headers
+    assert server_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
+    h = server_headers("eyJhbGciOi.x.y")
+    assert h["Authorization"] == "Bearer eyJhbGciOi.x.y"

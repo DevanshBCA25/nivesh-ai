@@ -12,6 +12,7 @@ import httpx
 
 from app.config import get_settings
 from app.services.mf_data import parse_amfi_navall
+from app.services.supabase_rest import check, server_headers
 
 BATCH = 1000
 
@@ -23,12 +24,14 @@ def upsert(client: httpx.Client, base: str, table: str, rows: list[dict], confli
             json=rows[i:i + BATCH],
             headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
         )
-        r.raise_for_status()
+        check(r)
 
 
 def main(dry_run: bool) -> None:
     s = get_settings()
-    text = httpx.get(s.amfi_nav_url, timeout=60, follow_redirects=True).text
+    resp = httpx.get(s.amfi_nav_url, timeout=60, follow_redirects=True)
+    resp.raise_for_status()
+    text = resp.text
     rows = parse_amfi_navall(text)
     schemes = [{k: r[k] for k in ("scheme_code", "scheme_name", "amc", "category", "isin_growth", "isin_reinvest")}
                for r in rows]
@@ -46,8 +49,7 @@ def main(dry_run: bool) -> None:
         return
     if not (s.supabase_url and s.supabase_service_role_key):
         sys.exit("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set")
-    headers = {"apikey": s.supabase_service_role_key,
-               "Authorization": f"Bearer {s.supabase_service_role_key}"}
+    headers = server_headers(s.supabase_service_role_key)
     with httpx.Client(timeout=60, headers=headers) as c:
         upsert(c, s.supabase_url, "mf_schemes", schemes, "scheme_code")
         upsert(c, s.supabase_url, "mf_nav", navs, "scheme_code,nav_date")
