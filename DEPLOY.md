@@ -4,7 +4,7 @@ Order: **Supabase → Render (backend) → Vercel (website) → wapas Render + S
 Kul time: lagbhag 30-40 minute.
 
 ## 1. Supabase (pehle se bana hai to sirf check karo)
-- SQL Editor mein `supabase/schema.sql` poora run ho chuka ho.
+- SQL Editor mein `supabase/schema.sql` poora run ho chuka ho (purana project hai to `supabase/grants.sql` bhi run karo).
 - Project Settings → API se 3 cheezein note karo:
   - Project URL
   - publishable / anon key (website ke liye)
