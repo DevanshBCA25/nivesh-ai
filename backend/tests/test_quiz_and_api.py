@@ -156,3 +156,11 @@ def test_supabase_headers_for_both_key_types():
     assert server_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
     h = server_headers("eyJhbGciOi.x.y")
     assert h["Authorization"] == "Bearer eyJhbGciOi.x.y"
+
+
+def test_cors_allows_vercel_site():
+    for origin, ok in (("https://nivesh-ai-ten.vercel.app", True),
+                       ("https://nivesh-ai-git-main-devansh.vercel.app", True),
+                       ("https://evil.example.com", False)):
+        r = client.get("/health", headers={"Origin": origin})
+        assert (r.headers.get("access-control-allow-origin") == origin) is ok

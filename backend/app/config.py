@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     cors_origins: str = "http://localhost:3000"
+    # Vercel gives every deploy its own URL (nivesh-ai-ten.vercel.app, nivesh-ai-git-...vercel.app)
+    cors_origin_regex: str = r"https://nivesh-ai[a-z0-9\-]*\.vercel\.app"
     risk_free_rate: float = 0.065
     mfapi_base: str = "https://api.mfapi.in"
     amfi_nav_url: str = "https://portal.amfiindia.com/spages/NAVAll.txt"

@@ -13,6 +13,7 @@ app.add_middleware(RateLimitMiddleware, per_minute=get_settings().rate_limit_per
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_list,
+    allow_origin_regex=get_settings().cors_origin_regex or None,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
