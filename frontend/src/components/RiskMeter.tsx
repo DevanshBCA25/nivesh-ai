@@ -1,34 +1,38 @@
 import type { RiskLevel } from "@/lib/api";
 
-const colors: Record<RiskLevel, string> = {
-  Low: "bg-emerald-500",
-  Medium: "bg-amber-500",
-  High: "bg-red-500",
-  Unknown: "bg-slate-400",
+const badge: Record<RiskLevel, string> = {
+  Low: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
+  Medium: "bg-amber-400/15 text-amber-300 border-amber-400/30",
+  High: "bg-rose-400/15 text-rose-300 border-rose-400/30",
+  Unknown: "bg-white/5 text-muted border-line",
 };
 
-const hinglish: Record<RiskLevel, string> = {
-  Low: "Kam risk: NAV zyada upar-neeche nahi hoti",
-  Medium: "Medium risk: kabhi-kabhi achhi giravat aa sakti hai",
-  High: "Zyada risk: badi giravat aa sakti hai, lamba samay chahiye",
-  Unknown: "Data kam hai, risk nikaal nahi paaye",
+const text: Record<RiskLevel, string> = {
+  Low: "Low risk: the value has moved up and down relatively little.",
+  Medium: "Medium risk: noticeable falls have happened from time to time.",
+  High: "High risk: large falls have happened; needs a long time horizon.",
+  Unknown: "Not enough data to measure risk yet.",
 };
 
-export default function RiskMeter({ level, score }: { level: RiskLevel; score: number | null }) {
+export function RiskBadge({ level }: { level: RiskLevel }) {
+  return <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge[level]}`}>{level}</span>;
+}
+
+export default function RiskMeter({ level, score, note }: { level: RiskLevel; score: number | null; note?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
+    <div className="card p-5">
       <div className="flex items-center justify-between">
-        <span className="text-sm text-slate-500">Risk meter</span>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold text-white ${colors[level]}`}>{level}</span>
+        <span className="text-xs uppercase tracking-wider text-muted">Risk meter{note ? ` · ${note}` : ""}</span>
+        <RiskBadge level={level} />
       </div>
-      <div className="mt-3 h-3 w-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-red-500">
+      <div className="relative mt-5 h-2 w-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 opacity-90">
         {score !== null && (
-          <div className="relative h-3" style={{ width: `${score}%` }}>
-            <div className="absolute -right-1.5 -top-1 h-5 w-3 rounded bg-slate-900" aria-label={`Risk score ${score} of 100`} />
-          </div>
+          <div className="absolute -top-1.5 h-5 w-5 rounded-full border-2 border-ink bg-cream shadow-lg"
+            style={{ left: `calc(${Math.min(Math.max(score, 0), 100)}% - 10px)` }} aria-label={`Risk score ${score} of 100`} />
         )}
       </div>
-      <p className="mt-2 text-sm text-slate-600">{hinglish[level]}</p>
+      <div className="mt-2 flex justify-between text-[10px] uppercase tracking-wider text-muted"><span>Low</span><span>High</span></div>
+      <p className="mt-3 text-sm text-muted">{text[level]}</p>
     </div>
   );
 }

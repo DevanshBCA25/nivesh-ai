@@ -2,7 +2,7 @@
 
 Free-tier web app for Indian retail investors: AI-based **analysis and education** for
 stocks, mutual funds and SIPs. Shows performance, a Low/Medium/High risk score, and
-best/average/worst ranges built from historical returns. Explanations in simple Hinglish.
+best/average/worst ranges built from historical returns. UI and explanations are in simple English.
 
 ## Hard rules (SEBI, India)
 - The owner has **no SEBI RIA / RA licence**. This is an analysis/education tool only.
@@ -58,7 +58,8 @@ npm run build
 - [x] v2: Supabase login (email magic link), save quiz result, MF watchlist
 - [x] v3: NSE Bhavcopy ingest (own DB, split/bonus adjusted), stock health report, beta/volatility
       risk meter, compare stocks. Next for stocks: fundamentals from NSE/BSE result filings
-- [ ] v4: portfolio tracker, screener, alerts, news AI summary
+- [x] v4 (most): premium dark/gold English UI, portfolio tracker (local holdings), screener
+      (`stock_metrics` table), market + company news via GDELT with AI summary. Pending: alerts
 - [ ] v5: live prices via broker API
 
 ## Conventions

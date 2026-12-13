@@ -1,10 +1,11 @@
 export default function Disclaimer() {
   return (
-    <div className="mt-10 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-      <strong>Zaroori soochna:</strong> Ye website sirf educational analysis deti hai, investment advice nahi.
-      Hum SEBI registered investment adviser ya research analyst nahi hain. Kisi stock ya fund ka naam dikhana recommendation nahi hai. Pichhla return future ki guarantee nahi hai.
-      Investments in securities market and mutual funds are subject to market risks, read all scheme related documents carefully.
-      Koi bhi nivesh karne se pehle SEBI registered adviser se salah lein.
+    <div className="rounded-xl border border-gold/25 bg-gold/[0.04] p-4 text-xs leading-relaxed text-muted">
+      <span className="font-semibold text-gold-light">Important: </span>
+      Nivesh AI provides educational analysis only and is not investment advice. We are not a SEBI-registered
+      investment adviser or research analyst, and showing a stock or fund is not a recommendation. Past returns do not
+      guarantee future returns. Investments in securities markets and mutual funds are subject to market risks; read
+      all scheme-related documents carefully. Please consult a SEBI-registered adviser before investing.
     </div>
   );
 }

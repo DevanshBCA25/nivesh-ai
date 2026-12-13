@@ -6,7 +6,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
-    let msg = "Kuch gadbad hui, thodi der baad try karein.";
+    let msg = "Something went wrong. Please try again.";
     try {
       const body = await res.json();
       if (typeof body.detail === "string") msg = body.detail;
@@ -76,4 +76,28 @@ export interface CompareRow {
 
 export interface CompareResult {
   stocks: CompareRow[]; chart: Record<string, number | string>[]; chart_note: string; disclaimer: string;
+}
+
+export interface NewsItem { title: string; url: string; source: string | null; published_at: string | null; image: string | null }
+export interface NewsResult { topic: string; items: NewsItem[]; summary?: { source: string; text: string }; attribution: string }
+
+export interface ScreenRow {
+  symbol: string; name: string | null; series: string; as_of: string; last_close: number | null;
+  ret_3m: number | null; ret_1y: number | null; volatility_1y: number | null; beta_1y: number | null;
+  max_drawdown_1y: number | null; from_high: number | null; avg_turnover: number | null;
+  risk_level: RiskLevel; risk_score: number | null;
+}
+
+export interface PortfolioHolding { kind: "stock" | "mf"; ref: string; qty: number; avg_price: number; label?: string }
+export interface PortfolioRow {
+  kind: "stock" | "mf"; ref: string; name: string; qty?: number; avg_price?: number; price?: number; price_date?: string;
+  invested?: number; value?: number; pnl?: number; pnl_pct?: number; ret_1y?: number | null; volatility_1y?: number | null;
+  weight?: number; error?: string;
+}
+export interface PortfolioResult {
+  holdings: PortfolioRow[];
+  totals: { invested: number; value: number; pnl: number; pnl_pct: number | null };
+  allocation: Record<string, number>;
+  risk: { volatility_1y: number | null; max_drawdown_1y: number | null; beta_1y: number | null; level: RiskLevel; score: number | null };
+  chart: { d: string; v: number }[]; chart_note: string;
 }

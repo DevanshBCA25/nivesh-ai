@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
+import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 
 interface Question { id: string; text: string; options: { label: string; score: number }[] }
 interface Result {
@@ -18,74 +19,82 @@ export default function QuizPage() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<"yes" | "no" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const { user, enabled } = useAuth();
 
   useEffect(() => {
     api<{ questions: Question[] }>("/quiz/questions")
-      .then((d) => setQuestions(d.questions))
-      .catch((e) => setError(e.message));
-  }, []);
+      .then((d) => { setQuestions(d.questions); setError(null); })
+      .catch(() => setError("Could not load the quiz. The server may be waking up (free hosting sleeps when idle). Please retry in 30 seconds."));
+  }, [attempt]);
 
   async function choose(idx: number) {
     const q = questions[step];
     const next = { ...answers, [q.id]: idx };
     setAnswers(next);
-    if (step + 1 < questions.length) {
-      setStep(step + 1);
-      return;
-    }
+    if (step + 1 < questions.length) { setStep(step + 1); return; }
+    setBusy(true);
     try {
       const r = await api<Result>("/quiz/score", { method: "POST", body: JSON.stringify({ answers: next }) });
       setResult(r);
       localStorage.setItem("riskProfile", JSON.stringify({ profile: r.profile, score: r.score }));
       if (supabase && user) {
-        const { error: dbErr } = await supabase.from("risk_profiles").insert({
-          user_id: user.id, answers: next, score: r.score, profile: r.profile,
-        });
+        const { error: dbErr } = await supabase.from("risk_profiles").insert({ user_id: user.id, answers: next, score: r.score, profile: r.profile });
         setSaved(dbErr ? "no" : "yes");
       }
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
   function restart() { setAnswers({}); setStep(0); setResult(null); setSaved(null); }
 
-  if (error) return <p className="text-red-600">{error}</p>;
-  if (!questions.length) return <p>Load ho raha hai...</p>;
+  if (error) return (
+    <div className="max-w-xl space-y-4">
+      <ErrorNote>{error}</ErrorNote>
+      <button className="btn-ghost px-4 py-2" onClick={() => { setError(null); setAttempt(attempt + 1); }}>Retry</button>
+    </div>
+  );
+  if (!questions.length) return <Loading text="Loading the quiz… (first load can take up to a minute)" />;
 
   if (result) {
+    const max = Math.max(...Object.values(result.example_mix), 1);
     return (
-      <div className="max-w-2xl">
-        <h1 className="text-2xl font-bold">Aapka risk profile: <span className="text-emerald-700">{result.profile}</span></h1>
-        <p className="mt-1 text-sm text-slate-500">Score: {result.score}/100</p>
-        <p className="mt-4">{result.summary}</p>
-        {result.notes.map((n) => <p key={n} className="mt-2 text-sm text-amber-700">{n}</p>)}
-        <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
-          <h2 className="font-semibold">Is profile ke log aam taur pe aisa mix dekhte hain (sirf example)</h2>
-          <ul className="mt-2 space-y-1 text-sm">
+      <div className="max-w-3xl">
+        <PageHeader eyebrow="Your risk profile" title={<span className="gold-text">{result.profile}</span>}>
+          Score {result.score} / 100
+        </PageHeader>
+        <div className="card p-6">
+          <p className="leading-relaxed text-cream/90">{result.summary}</p>
+          {result.notes.map((n) => <p key={n} className="mt-3 text-sm text-amber-300/90">{n}</p>)}
+        </div>
+        <div className="card mt-4 p-6">
+          <h2 className="font-display text-lg text-cream">A typical mix for this profile <span className="text-sm text-muted">(illustration only)</span></h2>
+          <ul className="mt-4 space-y-3">
             {Object.entries(result.example_mix).map(([k, v]) => (
-              <li key={k} className="flex items-center gap-2">
-                <span className="w-36">{k}</span>
-                <span className="h-2 rounded bg-emerald-500" style={{ width: `${v * 2}px` }} />
-                <span>{v}%</span>
+              <li key={k} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-3 text-sm">
+                <span className="text-muted">{k}</span>
+                <span className="h-2 rounded-full bg-gradient-to-r from-gold-dark to-gold-light" style={{ width: `${(v / max) * 100}%` }} />
+                <span className="text-right text-cream">{v}%</span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-slate-600">
-            Comfortable risk levels: {result.suits_risk_levels.join(", ")}. Fund page pe har fund ka risk level dikhta hai, aap match kar sakte ho.
+          <p className="mt-4 text-sm text-muted">
+            Risk levels that usually suit you: <span className="text-gold-light">{result.suits_risk_levels.join(", ")}</span>.
+            Every fund and stock page shows its risk level so you can compare.
           </p>
         </div>
-        {saved === "yes" && <p className="mt-3 text-sm text-emerald-700">Aapke account mein save ho gaya.</p>}
-        {saved === "no" && <p className="mt-3 text-sm text-red-600">Account mein save nahi ho paya.</p>}
-        {enabled && !user && (
-          <p className="mt-3 text-sm"><Link href="/login" className="text-emerald-700 underline">Login karo</Link> taaki result save rahe.</p>
-        )}
-        <p className="mt-3 text-xs text-slate-500">{result.disclaimer}</p>
+        {saved === "yes" && <p className="mt-3 text-sm text-emerald-400">Saved to your account.</p>}
+        {saved === "no" && <p className="mt-3 text-sm text-rose-400">Could not save to your account.</p>}
+        {enabled && !user && <p className="mt-3 text-sm text-muted"><Link href="/login" className="text-gold-light underline">Sign in</Link> to keep this result.</p>}
+        <p className="mt-4 text-xs text-muted">{result.disclaimer}</p>
         <div className="mt-6 flex gap-3">
-          <Link href="/mf" className="rounded-lg bg-emerald-600 px-4 py-2 text-white">Funds check karo</Link>
-          <button onClick={restart} className="rounded-lg border px-4 py-2">Dobara karo</button>
+          <Link href="/mf" className="btn-gold px-5 py-2.5">Explore funds</Link>
+          <button onClick={restart} className="btn-ghost px-5 py-2.5">Retake quiz</button>
         </div>
       </div>
     );
@@ -94,22 +103,25 @@ export default function QuizPage() {
   const q = questions[step];
   return (
     <div className="max-w-2xl">
-      <p className="text-sm text-slate-500">Sawaal {step + 1} / {questions.length}</p>
-      <div className="mt-2 h-2 w-full rounded bg-slate-200">
-        <div className="h-2 rounded bg-emerald-500" style={{ width: `${(step / questions.length) * 100}%` }} />
+      <PageHeader eyebrow="Risk profile quiz" title="How much risk are you comfortable with?" />
+      <div className="flex items-center justify-between text-xs uppercase tracking-wider text-muted">
+        <span>Question {step + 1} of {questions.length}</span>
+        <span>{Math.round((step / questions.length) * 100)}%</span>
       </div>
-      <h1 className="mt-6 text-xl font-semibold">{q.text}</h1>
-      <div className="mt-4 grid gap-3">
+      <div className="mt-2 h-1 w-full rounded-full bg-white/5">
+        <div className="h-1 rounded-full bg-gradient-to-r from-gold-dark to-gold-light transition-all" style={{ width: `${(step / questions.length) * 100}%` }} />
+      </div>
+      <h2 className="mt-8 font-display text-2xl text-cream">{q.text}</h2>
+      <div className="mt-6 grid gap-3">
         {q.options.map((o, i) => (
-          <button key={o.label} onClick={() => choose(i)}
-            className="rounded-lg border border-slate-300 bg-white p-4 text-left hover:border-emerald-500">
+          <button key={o.label} disabled={busy} onClick={() => choose(i)}
+            className={`card p-4 text-left text-cream/90 transition hover:border-gold/50 hover:bg-white/[0.04] ${answers[q.id] === i ? "border-gold/60" : ""}`}>
             {o.label}
           </button>
         ))}
       </div>
-      {step > 0 && (
-        <button onClick={() => setStep(step - 1)} className="mt-4 text-sm text-slate-500 underline">Peeche jao</button>
-      )}
+      {busy && <div className="mt-4"><Loading text="Calculating your profile…" /></div>}
+      {step > 0 && !busy && <button onClick={() => setStep(step - 1)} className="mt-6 text-sm text-muted hover:text-gold-light">← Back</button>}
     </div>
   );
 }

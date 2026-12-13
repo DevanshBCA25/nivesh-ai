@@ -3,17 +3,34 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StockSearch from "@/components/StockSearch";
+import { PageHeader } from "@/components/ui";
+
+const POPULAR = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ITC", "M&M"];
 
 export default function StocksPage() {
   const router = useRouter();
+  const go = (s: string) => router.push(`/stocks/${encodeURIComponent(s)}`);
   return (
-    <div>
-      <h1 className="text-2xl font-bold">Stock health report</h1>
-      <p className="mt-1 text-slate-600">NSE stock ka symbol ya naam likho, jaise &quot;RELIANCE&quot; ya &quot;infosys&quot;.</p>
-      <div className="mt-4"><StockSearch onPick={(h) => router.push(`/stocks/${encodeURIComponent(h.symbol)}`)} /></div>
-      <p className="mt-6 text-sm text-slate-600">
-        Do ya zyada stocks saath mein dekhne hain? <Link href="/compare" className="text-emerald-700 underline">Compare karo</Link>
-      </p>
+    <div className="max-w-3xl">
+      <PageHeader eyebrow="Stocks" title="Stock health report">
+        Returns vs Nifty 50, beta, volatility, 52-week range and risk level for any NSE-listed stock.
+      </PageHeader>
+      <StockSearch onPick={(h) => go(h.symbol)} />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {POPULAR.map((s) => (
+          <button key={s} onClick={() => go(s)} className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-gold/50 hover:text-gold-light">{s}</button>
+        ))}
+      </div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <Link href="/compare" className="card p-5 hover:border-gold/40">
+          <div className="font-display text-lg text-cream">Compare stocks</div>
+          <p className="mt-1 text-sm text-muted">Put up to five stocks side by side.</p>
+        </Link>
+        <Link href="/screener" className="card p-5 hover:border-gold/40">
+          <div className="font-display text-lg text-cream">Stock screener</div>
+          <p className="mt-1 text-sm text-muted">Filter the whole market by return, risk and more.</p>
+        </Link>
+      </div>
     </div>
   );
 }

@@ -3,11 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Card, ErrorNote, PageHeader } from "@/components/ui";
 import { api, type SipResult } from "@/lib/api";
 import { inr, inrShort, pct } from "@/lib/format";
 
-const labels = { worst: "Bura case", average: "Average case", best: "Achha case" } as const;
-const barColors = ["#f87171", "#fbbf24", "#34d399"];
+const labels = { worst: "Weak case", average: "Average case", best: "Strong case" } as const;
+const colors = { worst: "text-rose-400", average: "text-gold-light", best: "text-emerald-400" } as const;
+const barColors = ["#fb7185", "#d9bc75", "#34d399"];
 
 export default function SipCalculator() {
   const scheme = useSearchParams().get("scheme");
@@ -23,11 +25,7 @@ export default function SipCalculator() {
     e.preventDefault();
     setLoading(true); setError(null);
     try {
-      const body = {
-        monthly, years, step_up: stepUp / 100,
-        scheme_code: scheme ? Number(scheme) : null,
-        target: target === "" ? null : target,
-      };
+      const body = { monthly, years, step_up: stepUp / 100, scheme_code: scheme ? Number(scheme) : null, target: target === "" ? null : target };
       setRes(await api<SipResult>("/mf/sip", { method: "POST", body: JSON.stringify(body) }));
     } catch (e) {
       setError((e as Error).message);
@@ -37,87 +35,79 @@ export default function SipCalculator() {
   }
 
   const chart = res
-    ? [{ name: "Lagaya", value: res.invested },
-       ...(["worst", "average", "best"] as const).map((k) => ({ name: labels[k], value: res.scenarios[k].value }))]
+    ? [{ name: "Invested", value: res.invested }, ...(["worst", "average", "best"] as const).map((k) => ({ name: labels[k], value: res.scenarios[k].value }))]
     : [];
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">SIP goal calculator</h1>
-      <p className="mt-1 text-slate-600">
-        {scheme ? "Is fund ke pichhle rolling returns se range nikaalenge." : "General assumption: 6% (bura), 11% (average), 15% (achha) saalana."}
-      </p>
+      <PageHeader eyebrow="SIP" title="SIP goal calculator">
+        {scheme
+          ? "Ranges come from this fund's own historical rolling returns."
+          : "General assumption: 6% (weak), 11% (average) and 15% (strong) per year. Open a fund and use \"See SIP range\" for fund-specific numbers."}
+      </PageHeader>
 
-      <form onSubmit={calc} className="mt-4 grid gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2">
-        <label className="text-sm">Har mahine SIP (₹)
-          <input type="number" min={100} value={monthly} onChange={(e) => setMonthly(Number(e.target.value))}
-            className="mt-1 w-full rounded border p-2" required />
+      <form onSubmit={calc} className="card grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+        <label className="text-sm text-muted">Monthly SIP (₹)
+          <input type="number" min={100} value={monthly} onChange={(e) => setMonthly(Number(e.target.value))} className="input mt-1.5" required />
         </label>
-        <label className="text-sm">Kitne saal
-          <input type="number" min={1} max={40} value={years} onChange={(e) => setYears(Number(e.target.value))}
-            className="mt-1 w-full rounded border p-2" required />
+        <label className="text-sm text-muted">Years
+          <input type="number" min={1} max={40} value={years} onChange={(e) => setYears(Number(e.target.value))} className="input mt-1.5" required />
         </label>
-        <label className="text-sm">Har saal SIP badhao (%)
-          <input type="number" min={0} max={50} value={stepUp} onChange={(e) => setStepUp(Number(e.target.value))}
-            className="mt-1 w-full rounded border p-2" />
+        <label className="text-sm text-muted">Yearly step-up (%)
+          <input type="number" min={0} max={50} value={stepUp} onChange={(e) => setStepUp(Number(e.target.value))} className="input mt-1.5" />
         </label>
-        <label className="text-sm">Goal amount (₹, optional)
-          <input type="number" min={0} value={target} onChange={(e) => setTarget(e.target.value === "" ? "" : Number(e.target.value))}
-            className="mt-1 w-full rounded border p-2" placeholder="jaise 2000000" />
+        <label className="text-sm text-muted">Goal amount (₹, optional)
+          <input type="number" min={0} value={target} onChange={(e) => setTarget(e.target.value === "" ? "" : Number(e.target.value))} className="input mt-1.5" placeholder="e.g. 2000000" />
         </label>
-        <button disabled={loading} className="rounded-lg bg-emerald-600 px-4 py-2 text-white sm:col-span-2">
-          {loading ? "Calculate ho raha hai..." : "Range dekho"}
-        </button>
+        <button disabled={loading} className="btn-gold px-5 py-3 sm:col-span-2">{loading ? "Calculating…" : "Show the range"}</button>
       </form>
 
-      {error && <p className="mt-3 text-red-600">{error}</p>}
+      {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
 
       {res && (
-        <div className="mt-6">
-          {res.scheme_name && <p className="text-sm text-slate-500">Fund: {res.scheme_name}</p>}
-          {res.note && <p className="text-sm text-amber-700">{res.note}</p>}
-          <div className="mt-2 grid gap-4 sm:grid-cols-4">
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-sm text-slate-500">Aap lagaoge</div>
-              <div className="text-xl font-semibold">{inrShort(res.invested)}</div>
-            </div>
+        <div className="mt-8 space-y-4">
+          {res.scheme_name && <p className="text-sm text-muted">Fund: <span className="text-cream">{res.scheme_name}</span></p>}
+          {res.note && <p className="text-sm text-amber-300/90">{res.note}</p>}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">You invest</div><div className="mt-2 font-display text-2xl text-cream">{inrShort(res.invested)}</div></div>
             {(["worst", "average", "best"] as const).map((k) => (
-              <div key={k} className="rounded-lg border border-slate-200 bg-white p-4">
-                <div className="text-sm text-slate-500">{labels[k]} ({pct(res.scenarios[k].annual_rate)} saalana)</div>
-                <div className="text-xl font-semibold">{inrShort(res.scenarios[k].value)}</div>
+              <div key={k} className="card p-4">
+                <div className="text-xs uppercase tracking-wider text-muted">{labels[k]}</div>
+                <div className={`mt-2 font-display text-2xl ${colors[k]}`}>{inrShort(res.scenarios[k].value)}</div>
+                <div className="mt-1 text-xs text-muted">{pct(res.scenarios[k].annual_rate)} per year</div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 h-64 rounded-lg border border-slate-200 bg-white p-2">
+          <div className="card h-72 p-3 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tickFormatter={(v) => inrShort(Number(v))} tick={{ fontSize: 11 }} width={80} />
-                <Tooltip formatter={(v) => inr(Number(v))} />
-                <Bar dataKey="value" isAnimationActive={false}>
-                  {chart.map((_, i) => <Cell key={i} fill={i === 0 ? "#94a3b8" : barColors[i - 1]} />)}
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={(v) => inrShort(Number(v))} tickLine={false} axisLine={false} width={80} />
+                <Tooltip formatter={(v) => inr(Number(v))} cursor={{ fill: "rgba(255,255,255,0.03)" }} itemStyle={{ color: "#e8cf8f" }} />
+                <Bar dataKey="value" isAnimationActive={false} radius={[6, 6, 0, 0]}>
+                  {chart.map((_, i) => <Cell key={i} fill={i === 0 ? "#5b6470" : barColors[i - 1]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           {res.goal && (
-            <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-              <strong>{inr(res.goal.target)}</strong> ke goal ke liye har mahine lagbhag:
-              <ul className="mt-2 space-y-1">
+            <Card>
+              <div className="text-sm text-muted">To reach <span className="text-cream">{inr(res.goal.target)}</span> you would need roughly this much every month:</div>
+              <div className="mt-4 grid grid-cols-3 gap-3">
                 {(["worst", "average", "best"] as const).map((k) => (
-                  <li key={k}>{labels[k]}: <strong>{inr(res.goal!.monthly_needed[k])}</strong></li>
+                  <div key={k}><div className="text-xs text-muted">{labels[k]}</div><div className={`font-display text-xl ${colors[k]}`}>{inr(res.goal!.monthly_needed[k])}</div></div>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </Card>
           )}
 
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {res.basis === "historical_rolling"
-              ? "Bura/average/achha = is fund ke pichhle rolling returns ka 10th / 50th / 90th percentile."
-              : "Ye general assumption hai, kisi fund ka data nahi."} Asli return isse kam ya zyada ho sakta hai.
+              ? "Weak / average / strong are the 10th / 50th / 90th percentile of this fund's past rolling returns."
+              : "These are general assumptions, not data from any fund."} Based on past data, not a promise. Actual returns can be lower or higher.
           </p>
         </div>
       )}

@@ -2,21 +2,27 @@ import Link from "next/link";
 import AuthButton from "./AuthButton";
 
 const links = [
-  { href: "/quiz", label: "Risk Quiz" },
-  { href: "/mf", label: "Mutual Funds" },
+  { href: "/mf", label: "Funds" },
+  { href: "/sip", label: "SIP" },
   { href: "/stocks", label: "Stocks" },
+  { href: "/screener", label: "Screener" },
   { href: "/compare", label: "Compare" },
-  { href: "/sip", label: "SIP Calculator" },
+  { href: "/portfolio", label: "Portfolio" },
+  { href: "/news", label: "News" },
+  { href: "/quiz", label: "Risk Profile" },
 ];
 
 export default function Nav() {
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/" className="whitespace-nowrap text-lg font-bold text-emerald-700">Nivesh AI</Link>
-        <div className="-mx-4 flex items-center gap-4 overflow-x-auto whitespace-nowrap px-4 pb-1 text-sm font-medium text-slate-700 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0">
+    <header className="sticky top-0 z-30 border-b border-line bg-ink/75 backdrop-blur-xl">
+      <nav className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap">
+          <span className="grid h-8 w-8 place-items-center rounded-lg border border-gold/50 bg-gradient-to-br from-gold-light/20 to-gold-dark/10 font-display text-base text-gold-light">N</span>
+          <span className="font-display text-xl text-cream">Nivesh <span className="gold-text">AI</span></span>
+        </Link>
+        <div className="-mx-4 flex items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm text-muted sm:mx-0 sm:px-0">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-emerald-700">{l.label}</Link>
+            <Link key={l.href} href={l.href} className="transition hover:text-gold-light">{l.label}</Link>
           ))}
           <AuthButton />
         </div>

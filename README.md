@@ -1,22 +1,18 @@
 # Nivesh AI
 
-Indian retail investors ke liye mutual fund aur SIP ka **educational** analysis, simple Hinglish mein.
-Ye investment advice nahi hai (SEBI rules ke hisaab se, dekho `CLAUDE.md`).
+Free, **educational** analysis of Indian mutual funds, SIPs and stocks, in plain English.
+Not investment advice (see the SEBI rules in `CLAUDE.md`). Live: https://nivesh-ai-ten.vercel.app
 
-## Features (v1)
-- **Risk-profile quiz** (7 sawaal) → Conservative / Moderate / Aggressive
-- **Mutual fund analyzer**: 1/3/5 saal return, volatility, sabse buri giravat, Sharpe ratio,
-  Low/Medium/High risk meter, pichhle rolling returns ki range, NAV chart
-- **SIP goal calculator**: best / average / worst range (fund ke pichhle data se), step-up SIP,
-  goal ke liye kitna SIP chahiye
-- **AI explanation** Hinglish mein (Gemini free tier, phir Groq, aur bina key ke rule-based)
-- Supabase schema (users, risk profiles, watchlist, NAV tables) + daily AMFI NAV refresh (GitHub Actions)
-
-## v3 mein kya naya hai (Stocks)
-- **Apna stock database**: NSE ki daily bhavcopy se (splits/bonus apne aap adjust)
-- **Stock health report**: 1/3/5 saal return vs Nifty 50, beta, volatility, sabse buri giravat,
-  52-week range, roz ki trading, risk meter, "achhi baatein" aur "dhyan dene wali baatein"
-- **Compare**: 2-5 stocks ek table aur ek chart mein
+## Features
+- **Risk-profile quiz** (7 questions): Conservative / Moderate / Aggressive
+- **Mutual fund analyzer**: 1/3/5-year returns, volatility, worst fall, Sharpe ratio, risk meter,
+  historical rolling-return range, NAV chart, watchlist (sign-in)
+- **SIP goal calculator**: weak / average / strong range from a fund's own past data, step-up, goal planner
+- **Stock health report** (own NSE bhavcopy database, split/bonus adjusted): returns vs Nifty 50, beta,
+  volatility, 52-week range, strengths and points to watch, company news
+- **Compare** 2-5 stocks, **Screener** (filters + sort over every NSE stock),
+  **Portfolio tracker** (holdings stay in the browser), **Market news** with AI summary (GDELT)
+- **AI explanations** (Gemini free tier, then Groq, then a rule-based fallback), always filtered for advice words
 
 ### Stock data bharne ke steps (ek baar)
 ```bash

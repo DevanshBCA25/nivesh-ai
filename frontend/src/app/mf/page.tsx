@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 
 interface Hit { scheme_code: number; scheme_name: string }
+
+const SUGGEST = ["Parag Parikh Flexi Cap", "Nifty 50 Index", "HDFC Mid Cap", "SBI Small Cap", "ICICI Prudential Liquid"];
 
 export default function MfSearch() {
   const [q, setQ] = useState("");
@@ -31,23 +34,33 @@ export default function MfSearch() {
   const visible = q.trim().length >= 2 ? hits : [];
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold">Mutual fund dhoondo</h1>
-      <p className="mt-1 text-slate-600">Fund ka naam likho, jaise &quot;parag parikh flexi&quot; ya &quot;nifty 50 index&quot;.</p>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Fund ka naam..."
-        className="mt-4 w-full rounded-lg border border-slate-300 bg-white p-3 outline-none focus:border-emerald-500" />
-      {loading && <p className="mt-3 text-sm text-slate-500">Dhoondh rahe hain...</p>}
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-      <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-        {visible.map((h) => (
-          <li key={h.scheme_code}>
-            <Link href={`/mf/${h.scheme_code}`} className="block p-3 hover:bg-emerald-50">{h.scheme_name}</Link>
-          </li>
+    <div className="max-w-3xl">
+      <PageHeader eyebrow="Mutual funds" title="Analyze any mutual fund">
+        Search across every active scheme listed with AMFI. See returns, risk, worst fall and a plain-English summary.
+      </PageHeader>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a fund name, e.g. Parag Parikh Flexi Cap"
+        className="input text-lg" autoFocus />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {SUGGEST.map((s) => (
+          <button key={s} onClick={() => setQ(s)} className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-gold/50 hover:text-gold-light">{s}</button>
         ))}
-        {!loading && q.trim().length >= 2 && visible.length === 0 && !error && (
-          <li className="p-3 text-sm text-slate-500">Koi fund nahi mila.</li>
-        )}
-      </ul>
+      </div>
+      <div className="mt-4">
+        {loading && <Loading text="Searching…" />}
+        {error && <ErrorNote>{error}</ErrorNote>}
+      </div>
+      {(visible.length > 0 || (!loading && q.trim().length >= 2 && !error)) && (
+        <ul className="card mt-4 divide-y divide-line">
+          {visible.map((h) => (
+            <li key={h.scheme_code}>
+              <Link href={`/mf/${h.scheme_code}`} className="flex items-center justify-between gap-4 p-4 text-cream/90 hover:bg-white/[0.03] hover:text-gold-light">
+                <span>{h.scheme_name}</span><span className="text-muted">→</span>
+              </Link>
+            </li>
+          ))}
+          {!loading && visible.length === 0 && <li className="p-4 text-sm text-muted">No matching fund found.</li>}
+        </ul>
+      )}
     </div>
   );
 }

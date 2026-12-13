@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { RiskBadge } from "@/components/RiskMeter";
 import StockSearch from "@/components/StockSearch";
-import { api, type CompareResult, type RiskLevel } from "@/lib/api";
+import { ErrorNote, Loading, PageHeader } from "@/components/ui";
+import { api, type CompareResult } from "@/lib/api";
 import { pct } from "@/lib/format";
 
-const COLORS = ["#059669", "#2563eb", "#d97706", "#dc2626", "#7c3aed"];
-const riskColor: Record<RiskLevel, string> = {
-  Low: "text-emerald-700", Medium: "text-amber-600", High: "text-red-600", Unknown: "text-slate-500",
-};
+const COLORS = ["#e8cf8f", "#60a5fa", "#34d399", "#f472b6", "#a78bfa"];
 
 export default function CompareView() {
   const initial = (useSearchParams().get("symbols") ?? "").split(",").filter(Boolean).slice(0, 5);
@@ -31,72 +30,71 @@ export default function CompareView() {
 
   const shown = symbols.length >= 2 ? data : null;
   const rows: { label: string; get: (s: CompareResult["stocks"][number]) => string; hint: string }[] = [
-    { label: "1 saal return", get: (s) => pct(s.returns["1y"]), hint: "Pichhle 12 mahine" },
-    { label: "3 saal (saalana)", get: (s) => pct(s.returns["3y"]), hint: "Har saal average" },
-    { label: "Volatility", get: (s) => pct(s.volatility_1y), hint: "Kam = zyada smooth" },
-    { label: "Beta", get: (s) => s.beta_1y?.toFixed(2) ?? "N/A", hint: "1 se zyada = market se zyada hilta hai" },
-    { label: "Sabse buri giravat", get: (s) => pct(s.max_drawdown), hint: "Peak se sabse bada fall" },
-    { label: "52-week high se", get: (s) => pct(s.range_52w?.from_high), hint: "Abhi high se kitna neeche" },
+    { label: "1-year return", get: (s) => pct(s.returns["1y"]), hint: "Last 12 months" },
+    { label: "3-year (per year)", get: (s) => pct(s.returns["3y"]), hint: "Average per year" },
+    { label: "Volatility", get: (s) => pct(s.volatility_1y), hint: "Lower means smoother" },
+    { label: "Beta", get: (s) => s.beta_1y?.toFixed(2) ?? "—", hint: "Above 1 moves more than the market" },
+    { label: "Worst fall", get: (s) => pct(s.max_drawdown), hint: "Biggest fall from a peak" },
+    { label: "From 52-week high", get: (s) => pct(s.range_52w?.from_high), hint: "How far below the high today" },
   ];
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Stocks compare karo</h1>
-      <p className="mt-1 text-slate-600">2 se 5 stocks chuno.</p>
+      <PageHeader eyebrow="Compare" title="Compare stocks side by side">Pick 2 to 5 NSE stocks.</PageHeader>
       {symbols.length < 5 && (
-        <div className="mt-4 max-w-md">
-          <StockSearch placeholder="Stock jodo..." onPick={(h) => !symbols.includes(h.symbol) && setSymbols([...symbols, h.symbol])} />
+        <div className="max-w-md">
+          <StockSearch placeholder="Add a stock…" onPick={(h) => !symbols.includes(h.symbol) && setSymbols([...symbols, h.symbol])} />
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {symbols.map((s, i) => (
-          <span key={s} className="flex items-center gap-1 rounded-full border px-3 py-1 text-sm" style={{ borderColor: COLORS[i] }}>
-            {s}
-            <button aria-label={`${s} hatao`} onClick={() => setSymbols(symbols.filter((x) => x !== s))} className="text-slate-400 hover:text-red-600">×</button>
+          <span key={s} className="flex items-center gap-2 rounded-full border bg-white/[0.03] px-3 py-1 text-sm text-cream" style={{ borderColor: COLORS[i] }}>
+            <span className="h-2 w-2 rounded-full" style={{ background: COLORS[i] }} />{s}
+            <button aria-label={`Remove ${s}`} onClick={() => setSymbols(symbols.filter((x) => x !== s))} className="text-muted hover:text-rose-400">×</button>
           </span>
         ))}
       </div>
 
-      {error && <p className="mt-3 text-red-600">{error}</p>}
+      {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
+      {symbols.length >= 2 && !shown && !error && <div className="mt-6"><Loading text="Comparing…" /></div>}
 
       {shown && (
         <>
-          <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="card mt-6 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-slate-500">
-                <tr><th className="p-3"></th>{shown.stocks.map((s) => (
-                  <th key={s.symbol} className="p-3"><Link href={`/stocks/${encodeURIComponent(s.symbol)}`} className="text-emerald-700 hover:underline">{s.symbol}</Link></th>
+              <thead className="text-left text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-line"><th className="p-4"></th>{shown.stocks.map((s, i) => (
+                  <th key={s.symbol} className="p-4"><Link href={`/stocks/${encodeURIComponent(s.symbol)}`} className="hover:underline" style={{ color: COLORS[i] }}>{s.symbol}</Link></th>
                 ))}</tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.label}>
-                    <td className="p-3"><div>{r.label}</div><div className="text-xs text-slate-400">{r.hint}</div></td>
-                    {shown.stocks.map((s) => <td key={s.symbol} className="p-3">{r.get(s)}</td>)}
+                    <td className="p-4"><div className="text-cream">{r.label}</div><div className="text-xs text-muted">{r.hint}</div></td>
+                    {shown.stocks.map((s) => <td key={s.symbol} className="p-4 text-cream/90">{r.get(s)}</td>)}
                   </tr>
                 ))}
                 <tr>
-                  <td className="p-3">Risk</td>
-                  {shown.stocks.map((s) => <td key={s.symbol} className={`p-3 font-medium ${riskColor[s.risk.level]}`}>{s.risk.level}</td>)}
+                  <td className="p-4 text-cream">Risk</td>
+                  {shown.stocks.map((s) => <td key={s.symbol} className="p-4"><RiskBadge level={s.risk.level} /></td>)}
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div className="mt-6 flex items-center gap-2 text-sm">
+          <div className="mt-8 flex items-center gap-2 text-sm text-muted">
             Period:
             {[1, 3, 5].map((y) => (
-              <button key={y} onClick={() => setYears(y)}
-                className={`rounded px-3 py-1 ${years === y ? "bg-emerald-600 text-white" : "border"}`}>{y} saal</button>
+              <button key={y} onClick={() => setYears(y)} className={`rounded-lg px-3 py-1 ${years === y ? "btn-gold" : "btn-ghost"}`}>{y}Y</button>
             ))}
           </div>
-          <div className="mt-2 h-80 rounded-lg border border-slate-200 bg-white p-2">
+          <div className="card mt-3 h-80 p-3 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={shown.chart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="d" tick={{ fontSize: 11 }} minTickGap={60} />
-                <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} width={45} />
-                <Tooltip />
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="d" tickLine={false} axisLine={false} minTickGap={60} />
+                <YAxis tickLine={false} axisLine={false} domain={["auto", "auto"]} width={45} />
+                <Tooltip labelStyle={{ color: "#9aa3ad" }} />
                 <Legend />
                 {shown.stocks.map((s, i) => (
                   <Line key={s.symbol} isAnimationActive={false} type="monotone" dataKey={s.symbol} stroke={COLORS[i]} dot={false} strokeWidth={2} />
@@ -104,9 +102,9 @@ export default function CompareView() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {shown.chart_note} Ye pichhla data hai, aage ka promise nahi.
-            {shown.chart.length > 0 && ` Chart mein ${shown.chart[0].d} se ${shown.chart[shown.chart.length - 1].d} tak ka data hai.`}
+          <p className="mt-2 text-xs text-muted">
+            {shown.chart_note} Based on past data, not a promise.
+            {shown.chart.length > 0 && ` Chart covers ${shown.chart[0].d} to ${shown.chart[shown.chart.length - 1].d}.`}
           </p>
         </>
       )}

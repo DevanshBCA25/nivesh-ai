@@ -1,30 +1,63 @@
 import Link from "next/link";
+import NewsList from "@/components/NewsList";
 
-const cards = [
-  { href: "/quiz", title: "Apna risk profile jaano", body: "7 sawaal, 2 minute. Pata chalega aap kitna risk comfortably le sakte ho." },
-  { href: "/mf", title: "Mutual fund check karo", body: "Return, risk level, sabse buri giravat aur Sharpe ratio, simple Hinglish explanation ke saath." },
-  { href: "/stocks", title: "Stock health report", body: "Return, beta, volatility, 52-week range aur achhi / dhyan dene wali baatein. Compare bhi karo." },
-  { href: "/sip", title: "SIP goal calculator", body: "Pichhle data ke hisaab se best, average aur worst range dekho. Promise nahi, sirf range." },
+const tools = [
+  { href: "/mf", tag: "Mutual funds", title: "Fund analyzer", body: "Returns, volatility, worst fall, Sharpe ratio and a Low / Medium / High risk score for any Indian mutual fund." },
+  { href: "/stocks", tag: "Stocks", title: "Stock health report", body: "Returns vs Nifty 50, beta, 52-week range and the points worth watching, built from NSE end-of-day data." },
+  { href: "/screener", tag: "Screener", title: "Find stocks by numbers", body: "Filter NSE stocks by return, volatility, beta, fall from high and risk level. Sort any column." },
+  { href: "/portfolio", tag: "Portfolio", title: "Track your holdings", body: "Add stocks and funds you own. See value, profit or loss, allocation and the combined risk of the whole portfolio." },
+  { href: "/sip", tag: "SIP", title: "Goal calculator", body: "Best, average and worst outcomes for a monthly SIP, based on how a fund actually behaved in the past." },
+  { href: "/quiz", tag: "Risk profile", title: "Know your comfort with risk", body: "Seven short questions. Learn which risk levels suit you before you look at any fund or stock." },
 ];
 
 export default function Home() {
   return (
-    <div>
-      <section className="py-8">
-        <h1 className="text-3xl font-bold sm:text-4xl">Nivesh ko samjho, aasaan bhasha mein</h1>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          Mutual funds, SIP aur stocks ka data-based analysis. Hum &quot;ye kharido&quot; nahi bolte. Hum numbers ka matlab samjhaate hain
-          taaki faisla aap khud soch-samajh kar le sako.
+    <div className="space-y-20">
+      <section className="pt-6 sm:pt-12">
+        <div className="eyebrow">Research, not recommendations</div>
+        <h1 className="mt-4 max-w-3xl font-display text-4xl leading-tight text-cream sm:text-6xl">
+          Understand your money with <span className="gold-text">clarity</span>.
+        </h1>
+        <p className="mt-5 max-w-2xl text-lg text-muted">
+          Clear, data-driven analysis of Indian mutual funds, SIPs and stocks. We never tell you what to buy.
+          We explain what the numbers mean, so you can decide with confidence.
         </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/quiz" className="btn-gold px-6 py-3">Take the risk quiz</Link>
+          <Link href="/mf" className="btn-ghost px-6 py-3">Analyze a fund</Link>
+        </div>
+        <dl className="mt-12 grid max-w-3xl grid-cols-3 gap-6 border-t border-line pt-6">
+          {[["Official data", "AMFI & NSE"], ["Free forever", "No paywall"], ["Plain English", "AI explanations"]].map(([a, b]) => (
+            <div key={a}><dt className="font-display text-lg text-gold-light sm:text-xl">{a}</dt><dd className="mt-1 text-xs text-muted sm:text-sm">{b}</dd></div>
+          ))}
+        </dl>
       </section>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {cards.map((c) => (
-          <Link key={c.href} href={c.href} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emerald-500">
-            <h2 className="font-semibold text-emerald-700">{c.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{c.body}</p>
-          </Link>
-        ))}
-      </div>
+
+      <section>
+        <div className="eyebrow">Tools</div>
+        <h2 className="mt-2 font-display text-3xl text-cream">Everything in one place</h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {tools.map((t) => (
+            <Link key={t.href} href={t.href} className="card group p-6 transition hover:-translate-y-0.5 hover:border-gold/40">
+              <div className="text-xs uppercase tracking-wider text-gold">{t.tag}</div>
+              <h3 className="mt-2 font-display text-xl text-cream">{t.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{t.body}</p>
+              <span className="mt-4 inline-block text-sm text-gold-light opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100">Open →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="flex items-end justify-between">
+          <div>
+            <div className="eyebrow">Market news</div>
+            <h2 className="mt-2 font-display text-3xl text-cream">Today&apos;s headlines</h2>
+          </div>
+          <Link href="/news" className="text-sm text-gold-light hover:underline">All news →</Link>
+        </div>
+        <div className="mt-6"><NewsList limit={5} /></div>
+      </section>
     </div>
   );
 }

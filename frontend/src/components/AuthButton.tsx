@@ -8,13 +8,13 @@ export default function AuthButton() {
   const { user, loading, enabled } = useAuth();
   if (!enabled || loading) return null;
   if (!user) {
-    return <Link href="/login" className="rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-700">Login</Link>;
+    return <Link href="/login" className="btn-gold px-4 py-1.5 text-sm">Sign in</Link>;
   }
   return (
-    <span className="flex items-center gap-3 whitespace-nowrap">
-      <Link href="/watchlist" className="hover:text-emerald-700">Watchlist</Link>
-      <Link href="/account" className="hover:text-emerald-700">Account</Link>
-      <button onClick={() => supabase?.auth.signOut()} className="text-slate-500 hover:text-red-600">Logout</button>
+    <span className="flex items-center gap-4 whitespace-nowrap">
+      <Link href="/watchlist" className="hover:text-gold-light">Watchlist</Link>
+      <Link href="/account" className="hover:text-gold-light">Account</Link>
+      <button onClick={() => supabase?.auth.signOut()} className="hover:text-rose-300">Sign out</button>
     </span>
   );
 }

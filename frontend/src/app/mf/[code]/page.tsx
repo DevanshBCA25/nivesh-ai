@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { Loading } from "@/components/ui";
 import FundView from "./FundView";
 
 export default function FundPage() {
   return (
-    <Suspense fallback={<p>Analysis ho raha hai...</p>}>
+    <Suspense fallback={<Loading text="Analyzing fund…" />}>
       <FundView />
     </Suspense>
   );

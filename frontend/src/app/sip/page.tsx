@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { Loading } from "@/components/ui";
 import SipCalculator from "./SipCalculator";
 
 export default function SipPage() {
   return (
-    <Suspense fallback={<p>Load ho raha hai...</p>}>
+    <Suspense fallback={<Loading />}>
       <SipCalculator />
     </Suspense>
   );

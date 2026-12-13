@@ -17,9 +17,7 @@ export default function WatchButton({ code }: { code: number }) {
   }, [user, code]);
 
   if (!enabled) return null;
-  if (!user) {
-    return <Link href="/login" className="rounded-lg border border-emerald-600 px-4 py-2 text-emerald-700">Login karke watchlist mein daalo</Link>;
-  }
+  if (!user) return <Link href="/login" className="btn-ghost px-4 py-2.5 text-sm">Sign in to save to watchlist</Link>;
 
   async function toggle() {
     if (!supabase || !user) return;
@@ -28,17 +26,16 @@ export default function WatchButton({ code }: { code: number }) {
       ? supabase.from("watchlist").delete().eq("kind", "mf").eq("ref", String(code))
       : supabase.from("watchlist").insert({ user_id: user.id, kind: "mf", ref: String(code) });
     const { error } = await q;
-    if (error) setError("Save nahi ho paya, dobara try karo.");
+    if (error) setError("Could not save. Please try again.");
     else setWatching(!watching);
   }
 
   return (
-    <span>
-      <button onClick={toggle} disabled={watching === null}
-        className="rounded-lg border border-emerald-600 px-4 py-2 text-emerald-700 hover:bg-emerald-50">
-        {watching ? "★ Watchlist mein hai (hatao)" : "☆ Watchlist mein daalo"}
+    <span className="inline-flex items-center gap-2">
+      <button onClick={toggle} disabled={watching === null} className="btn-ghost px-4 py-2.5 text-sm">
+        {watching ? "★ In watchlist" : "☆ Add to watchlist"}
       </button>
-      {error && <span className="ml-2 text-sm text-red-600">{error}</span>}
+      {error && <span className="text-sm text-rose-300">{error}</span>}
     </span>
   );
 }
