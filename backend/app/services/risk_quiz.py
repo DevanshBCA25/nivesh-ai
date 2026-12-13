@@ -4,91 +4,91 @@ from __future__ import annotations
 QUESTIONS = [
     {
         "id": "age",
-        "text": "Aapki umar kitni hai?",
+        "text": "How old are you?",
         "options": [
-            {"label": "55 se zyada", "score": 1},
+            {"label": "Over 55", "score": 1},
             {"label": "40 - 55", "score": 2},
             {"label": "25 - 40", "score": 3},
-            {"label": "25 se kam", "score": 4},
+            {"label": "Under 25", "score": 4},
         ],
     },
     {
         "id": "horizon",
-        "text": "Ye paisa aapko kitne saal baad chahiye?",
+        "text": "When will you need this money?",
         "options": [
-            {"label": "1 saal se kam", "score": 1},
-            {"label": "1 - 3 saal", "score": 2},
-            {"label": "3 - 7 saal", "score": 3},
-            {"label": "7 saal se zyada", "score": 4},
+            {"label": "Within 1 year", "score": 1},
+            {"label": "In 1 - 3 years", "score": 2},
+            {"label": "In 3 - 7 years", "score": 3},
+            {"label": "After 7+ years", "score": 4},
         ],
     },
     {
         "id": "income",
-        "text": "Aapki income kitni stable hai?",
+        "text": "How stable is your income?",
         "options": [
-            {"label": "Stable nahi / abhi income nahi", "score": 1},
-            {"label": "Thodi upar-neeche hoti hai", "score": 2},
-            {"label": "Stable salary / business", "score": 3},
-            {"label": "Stable + extra income bhi", "score": 4},
+            {"label": "Not stable / no income yet", "score": 1},
+            {"label": "It varies month to month", "score": 2},
+            {"label": "Stable salary or business", "score": 3},
+            {"label": "Stable, plus other income", "score": 4},
         ],
     },
     {
         "id": "emergency",
-        "text": "Kya aapke paas 6 mahine ka emergency fund hai?",
+        "text": "Do you have an emergency fund?",
         "options": [
-            {"label": "Nahi", "score": 1},
-            {"label": "1 - 3 mahine ka", "score": 2},
-            {"label": "3 - 6 mahine ka", "score": 3},
-            {"label": "6 mahine se zyada", "score": 4},
+            {"label": "No", "score": 1},
+            {"label": "1 - 3 months of expenses", "score": 2},
+            {"label": "3 - 6 months of expenses", "score": 3},
+            {"label": "More than 6 months", "score": 4},
         ],
     },
     {
         "id": "experience",
-        "text": "Market mein pehle kabhi invest kiya hai?",
+        "text": "Have you invested in the market before?",
         "options": [
-            {"label": "Kabhi nahi", "score": 1},
-            {"label": "Sirf FD / RD", "score": 2},
-            {"label": "Mutual fund / SIP", "score": 3},
-            {"label": "Stocks bhi", "score": 4},
+            {"label": "Never", "score": 1},
+            {"label": "Only FDs / RDs", "score": 2},
+            {"label": "Mutual funds / SIPs", "score": 3},
+            {"label": "Direct stocks too", "score": 4},
         ],
     },
     {
         "id": "drop",
-        "text": "Agar aapka ₹1,00,000 ek mahine mein ₹80,000 ho jaaye, to aap kya karoge?",
+        "text": "Your ₹1,00,000 falls to ₹80,000 in one month. What do you do?",
         "options": [
-            {"label": "Turant sab nikaal lunga", "score": 1},
-            {"label": "Thoda nikaal lunga", "score": 2},
-            {"label": "Wait karunga", "score": 3},
-            {"label": "Aur invest karunga", "score": 4},
+            {"label": "Withdraw everything", "score": 1},
+            {"label": "Withdraw some", "score": 2},
+            {"label": "Wait it out", "score": 3},
+            {"label": "Invest more", "score": 4},
         ],
     },
     {
         "id": "goal",
-        "text": "Aapka main goal kya hai?",
+        "text": "What matters most to you?",
         "options": [
-            {"label": "Paisa safe rahe", "score": 1},
-            {"label": "Thoda badhe, risk kam", "score": 2},
-            {"label": "Achha growth, thoda risk chalega", "score": 3},
-            {"label": "Maximum growth, zyada risk chalega", "score": 4},
+            {"label": "Keeping my money safe", "score": 1},
+            {"label": "Some growth, low risk", "score": 2},
+            {"label": "Good growth, some risk is fine", "score": 3},
+            {"label": "Maximum growth, high risk is fine", "score": 4},
         ],
     },
 ]
 
 PROFILES = {
     "Conservative": {
-        "summary": "Aap risk kam lena pasand karte ho. Aapke liye kam upar-neeche hone wale options zyada comfortable rahenge.",
+        "summary": "You prefer stability over high returns. Options that move up and down less will feel more comfortable.",
         "suits_risk_levels": ["Low"],
-        "example_mix": {"Debt / FD jaise": 70, "Equity": 20, "Gold": 10},
+        "example_mix": {"Debt / FD-like": 70, "Equity": 20, "Gold": 10},
     },
     "Moderate": {
-        "summary": "Aap thoda risk le sakte ho achhe growth ke liye, par badi giravat se pareshani hogi.",
+        "summary": "You can take some risk for better growth, but large falls would worry you.",
         "suits_risk_levels": ["Low", "Medium"],
-        "example_mix": {"Debt / FD jaise": 40, "Equity": 50, "Gold": 10},
+        "example_mix": {"Debt / FD-like": 40, "Equity": 50, "Gold": 10},
     },
     "Aggressive": {
-        "summary": "Aap lambe samay ke liye zyada risk le sakte ho aur giravat mein ghabraate nahi.",
+        "summary": "You can stay invested through big ups and downs for long-term growth.",
         "suits_risk_levels": ["Low", "Medium", "High"],
-        "example_mix": {"Debt / FD jaise": 15, "Equity": 75, "Gold": 10},
+        "example_mix": {"Debt / FD-like": 15, "Equity": 75, "Gold": 10},
     },
 }
 
@@ -114,9 +114,9 @@ def score_answers(answers: dict[str, int]) -> dict:
     notes = []
     if answers["horizon"] == 0 and profile != "Conservative":
         profile = "Conservative"
-        notes.append("Paisa 1 saal mein chahiye, isliye profile Conservative rakha gaya.")
+        notes.append("You need the money within a year, so the profile is set to Conservative.")
     if answers["emergency"] == 0 and profile == "Aggressive":
         profile = "Moderate"
-        notes.append("Emergency fund nahi hai, isliye pehle wo banana samajhdaari hai.")
+        notes.append("You have no emergency fund yet, so building one first is the sensible step.")
     return {"score": pct, "profile": profile, **PROFILES[profile], "notes": notes,
-            "disclaimer": "Ye sirf ek educational risk profile hai, investment advice nahi."}
+            "disclaimer": "This is an educational risk profile, not investment advice."}

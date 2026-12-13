@@ -17,7 +17,7 @@ MAX_COMPARE = 5
 def _check(symbol: str) -> str:
     s = symbol.strip().upper()
     if not SYMBOL_RE.match(s):
-        raise HTTPException(status_code=422, detail="Galat symbol")
+        raise HTTPException(status_code=422, detail="Invalid symbol")
     return s
 
 
@@ -25,10 +25,10 @@ def load(symbol: str) -> tuple[dict, pd.DataFrame, pd.Series]:
     store = get_store()
     info = store.info(symbol)
     if not info:
-        raise HTTPException(status_code=404, detail=f"{symbol} hamare database mein nahi mila.")
+        raise HTTPException(status_code=404, detail=f"{symbol} was not found in our database.")
     raw = store.history(symbol, info["series"])
     if raw.empty:
-        raise HTTPException(status_code=404, detail=f"{symbol} ka price data nahi mila.")
+        raise HTTPException(status_code=404, detail=f"No price data found for {symbol}.")
     adj = metrics.adjust_for_corporate_actions(raw["close"], raw["prev_close"])
     return info, raw, adj
 
@@ -38,14 +38,14 @@ async def search(q: str = Query(min_length=1, max_length=40)):
     try:
         return {"results": await run_in_threadpool(get_store().search, q)}
     except Exception:
-        raise HTTPException(status_code=502, detail="Stock list abhi load nahi ho payi.")
+        raise HTTPException(status_code=502, detail="Could not load the stock list right now.")
 
 
 @router.get("/compare")
 async def compare(symbols: str = Query(min_length=1, max_length=120), years: int = Query(1, ge=1, le=5)):
     syms = list(dict.fromkeys(_check(s) for s in symbols.split(",") if s.strip()))
     if not 2 <= len(syms) <= MAX_COMPARE:
-        raise HTTPException(status_code=422, detail=f"2 se {MAX_COMPARE} stocks chuno")
+        raise HTTPException(status_code=422, detail=f"Pick between 2 and {MAX_COMPARE} stocks")
 
     def work():
         index = get_store().index_history(NIFTY)
@@ -66,7 +66,7 @@ async def compare(symbols: str = Query(min_length=1, max_length=120), years: int
         return rows, chart
 
     rows, chart = await run_in_threadpool(work)
-    return {"stocks": rows, "chart": chart, "chart_note": "Sab stocks shuru mein 100 pe rakhe gaye, taaki growth compare ho sake.",
+    return {"stocks": rows, "chart": chart, "chart_note": "All stocks start at 100 so growth can be compared fairly.",
             "disclaimer": STOCK_DISCLAIMER}
 
 

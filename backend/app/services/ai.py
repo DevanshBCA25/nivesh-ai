@@ -1,4 +1,4 @@
-"""Explain numbers in simple Hinglish. Gemini first, Groq second, rule-based fallback.
+"""Explain numbers in plain English. Gemini first, Groq second, rule-based fallback.
 
 The system rule below keeps the app on the education side of SEBI rules. Do not weaken it.
 """
@@ -13,12 +13,12 @@ from app.config import get_settings
 from app.services import cache
 
 SYSTEM_RULE = (
-    "Tum ek Indian investment EDUCATION assistant ho, SEBI registered adviser nahi. "
-    "Simple Hinglish (Roman script) mein, chhote sentences mein samjhao. "
-    "Kabhi bhi 'kharido', 'becho', 'invest karo', target price ya guaranteed return mat bolo. "
-    "Sirf diye gaye numbers ka matlab samjhao: return, risk, giravat (drawdown), pros aur cons. "
-    "Future ke baare mein sirf 'pichhle data ke hisaab se range' bolo, promise nahi. "
-    "Aakhir mein ek line: 'Ye sirf jaankari hai, nivesh se pehle SEBI registered adviser se salah lein.' "
+    "You are an investment EDUCATION assistant for Indian retail investors, not a SEBI-registered adviser. "
+    "Explain in plain, simple English with short sentences, for a first-time investor. "
+    "Never say buy, sell, invest in, accumulate, exit, target price, or promise or guarantee any return. "
+    "Only explain what the given numbers mean: returns, risk, worst fall (drawdown), strengths and points to watch. "
+    "When talking about the future, only describe ranges seen in past data, never a promise. "
+    "End with exactly: 'This is for education only. Please consult a SEBI-registered adviser before investing.' "
     "Maximum 120 words."
 )
 
@@ -30,31 +30,36 @@ def _fmt_pct(x):
 def rule_based_explanation(facts: dict) -> str:
     """Used when no AI key is set or the AI call fails."""
     lines = []
-    name = facts.get("name") or ("Ye stock" if facts.get("type") == "stock" else "Is fund")
+    is_stock = facts.get("type") == "stock"
+    name = facts.get("name") or ("This stock" if is_stock else "This fund")
     r1, r3, r5 = facts.get("cagr_1y"), facts.get("cagr_3y"), facts.get("cagr_5y")
     if r3 is not None:
-        lines.append(f"{name} ne pichhle 3 saal mein saalana lagbhag {_fmt_pct(r3)} return diya hai.")
+        lines.append(f"{name} returned about {_fmt_pct(r3)} a year over the last 3 years.")
     elif r1 is not None:
-        lines.append(f"{name} ne pichhle 1 saal mein {_fmt_pct(r1)} return diya hai.")
+        lines.append(f"{name} returned {_fmt_pct(r1)} over the last year.")
     if r5 is not None:
-        lines.append(f"5 saal ka saalana return {_fmt_pct(r5)} raha.")
+        lines.append(f"Over 5 years the yearly return was {_fmt_pct(r5)}.")
+    n1 = facts.get("nifty_1y")
+    if r1 is not None and n1 is not None:
+        lines.append(f"For comparison, the Nifty 50 moved {_fmt_pct(n1)} in the last year.")
     vol = facts.get("volatility")
     if vol is not None:
-        lines.append(f"Iska price/NAV saal bhar mein average {_fmt_pct(vol)} tak upar-neeche hoti hai (volatility).")
+        what = "price" if is_stock else "NAV"
+        lines.append(f"Its {what} typically swings about {_fmt_pct(vol)} in a year (volatility).")
     mdd = facts.get("max_drawdown")
     if mdd is not None:
-        lines.append(f"Sabse buri giravat {_fmt_pct(abs(mdd))} ki thi, yaani itna temporary nuksaan dekhna pad sakta hai.")
+        lines.append(f"The worst fall from a peak was {_fmt_pct(abs(mdd))}, so temporary losses of that size have happened.")
     b = facts.get("beta")
     if b is not None:
-        lines.append(f"Beta {b:.2f} hai: market 1% hile to ye lagbhag {b:.1f}% hilta hai.")
+        lines.append(f"Beta is {b:.2f}: when the market moves 1%, this has moved about {b:.1f}%.")
     risk = facts.get("risk_level")
     if risk and risk != "Unknown":
-        lines.append(f"Is hisaab se risk level: {risk}.")
+        lines.append(f"Overall risk level: {risk}.")
     sharpe = facts.get("sharpe")
     if sharpe is not None:
-        quality = "achha" if sharpe > 1 else "theek-thaak" if sharpe > 0.5 else "kamzor"
-        lines.append(f"Sharpe ratio {sharpe:.2f} hai, yaani risk ke mukable return {quality} raha.")
-    lines.append("Ye sirf jaankari hai, nivesh se pehle SEBI registered adviser se salah lein.")
+        quality = "good" if sharpe > 1 else "fair" if sharpe > 0.5 else "weak"
+        lines.append(f"The Sharpe ratio is {sharpe:.2f}, meaning return for the risk taken was {quality}.")
+    lines.append("This is for education only. Please consult a SEBI-registered adviser before investing.")
     return " ".join(lines)
 
 
@@ -97,6 +102,7 @@ async def _groq(prompt: str) -> str | None:
 
 BANNED = (
     "guaranteed", "guarantee", "must buy", "buy now", "sell now", "strong buy", "target price",
+    "you should buy", "you should sell", "good time to buy", "good time to sell", "accumulate",
     "kharido", "kharid lo", "khareed lo", "kharidna chahiye", "becho", "bech do", "bechna chahiye",
     "invest karo", "invest kar do", "pakka return", "100% return",
 )
@@ -112,7 +118,7 @@ async def explain(facts: dict) -> dict:
     hit = await cache.get(key)
     if hit:
         return hit
-    prompt = "In numbers ko ek naye investor ko samjhao:\n" + json.dumps(facts, ensure_ascii=False, default=str)
+    prompt = "Explain these numbers to a new investor:\n" + json.dumps(facts, ensure_ascii=False, default=str)
     for source, fn in (("gemini", _gemini), ("groq", _groq)):
         try:
             text = await fn(prompt)
@@ -123,3 +129,39 @@ async def explain(facts: dict) -> dict:
             await cache.set(key, result, ttl_seconds=24 * 3600)
             return result
     return {"source": "rules", "text": rule_based_explanation(facts)}
+
+
+NEWS_RULE = (
+    "You summarise Indian market news headlines for retail investors, for education only. "
+    "Write 3 short bullet points in plain English about what the headlines say. Neutral tone. "
+    "Do not give buy/sell views, price targets or predictions. Do not invent facts that are not in the headlines. "
+    "Maximum 80 words."
+)
+
+
+async def summarize_headlines(topic: str, titles: list[str]) -> dict:
+    if not titles:
+        return {"source": "none", "text": ""}
+    key = "ainews:" + hashlib.sha1((topic + "|".join(titles)).encode()).hexdigest()
+    hit = await cache.get(key)
+    if hit:
+        return hit
+    prompt = f"Headlines about {topic}:\n" + "\n".join(f"- {t}" for t in titles[:12])
+    s = get_settings()
+    text = None
+    if s.gemini_api_key:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_model}:generateContent"
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.post(url, headers={"x-goog-api-key": s.gemini_api_key}, json={
+                    "system_instruction": {"parts": [{"text": NEWS_RULE}]},
+                    "contents": [{"parts": [{"text": prompt}]}]})
+                r.raise_for_status()
+                text = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception:
+            text = None
+    if text and _safe(text):
+        result = {"source": "gemini", "text": text}
+        await cache.set(key, result, ttl_seconds=6 * 3600)
+        return result
+    return {"source": "none", "text": ""}

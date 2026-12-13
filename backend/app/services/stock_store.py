@@ -18,6 +18,11 @@ from app.config import get_settings
 from app.services.supabase_rest import check, server_headers
 
 NIFTY = "Nifty 50"
+METRIC_COLS = ["symbol", "name", "series", "as_of", "last_close", "ret_3m", "ret_1y", "volatility_1y", "beta_1y",
+               "max_drawdown_1y", "from_high", "avg_turnover", "risk_level", "risk_score"]
+# numeric columns the screener can filter with <col>_min / <col>_max
+SCREEN_FILTERS = {c: True for c in ["ret_3m", "ret_1y", "volatility_1y", "beta_1y", "max_drawdown_1y",
+                                    "from_high", "avg_turnover", "last_close"]}
 EOD_COLS = ["symbol", "series", "trade_date", "open", "high", "low", "close", "prev_close", "volume", "turnover"]
 
 
@@ -54,6 +59,11 @@ class SqliteStore:
               last_date text);
             create table if not exists index_eod (index_name text, trade_date text, close real,
               primary key (index_name, trade_date));
+            create table if not exists news_items (topic text, url text, title text, source text,
+              published_at text, image text, primary key (topic, url));
+            create table if not exists stock_metrics (symbol text primary key, name text, series text,
+              as_of text, last_close real, ret_3m real, ret_1y real, volatility_1y real, beta_1y real,
+              max_drawdown_1y real, from_high real, avg_turnover real, risk_level text, risk_score integer);
         """)
 
     def _save_day(self, stocks: list[dict], indices: list[dict]) -> None:
@@ -94,6 +104,71 @@ class SqliteStore:
             return pd.Series(dtype=float)
         return pd.Series([c for _, c in rows], index=pd.to_datetime([d for d, _ in rows]))
 
+    def _master_all(self) -> list[dict]:
+        cur = self.db.execute("select symbol, name, series from stock_master")
+        return [{"symbol": a, "name": b, "series": c} for a, b, c in cur.fetchall()]
+
+    def _latest_close(self, symbols: list[str]) -> dict[str, dict]:
+        out = {}
+        for sym in symbols:
+            row = self.db.execute(
+                "select e.trade_date, e.close from stock_eod e join stock_master m on m.symbol = e.symbol "
+                "and m.series = e.series where e.symbol = ? order by e.trade_date desc limit 1", (sym,)).fetchone()
+            if row:
+                out[sym] = {"date": row[0], "close": row[1]}
+        return out
+
+    def _top_symbols(self, n: int) -> list[dict]:
+        last = self.db.execute("select max(trade_date) from stock_eod").fetchone()[0]
+        cur = self.db.execute(
+            "select e.symbol, m.name from stock_eod e join stock_master m on m.symbol = e.symbol "
+            "where e.trade_date = ? and e.series = 'EQ' order by e.turnover desc limit ?", (last, n))
+        return [{"symbol": a, "name": b} for a, b in cur.fetchall()]
+
+    def _save_news(self, topic: str, items: list[dict]) -> None:
+        self.db.execute("delete from news_items where topic = ?", (topic,))
+        self.db.executemany(
+            "insert or replace into news_items values (?,?,?,?,?,?)",
+            [(topic, i["url"], i["title"], i.get("source"), i.get("published_at"), i.get("image")) for i in items])
+        self.db.commit()
+
+    def _get_news(self, topic: str, limit: int = 12) -> list[dict]:
+        cur = self.db.execute("select title, url, source, published_at, image from news_items where topic = ? "
+                              "order by published_at desc limit ?", (topic, limit))
+        cols = ["title", "url", "source", "published_at", "image"]
+        return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+    def _eod_since(self, start: str) -> pd.DataFrame:
+        return pd.read_sql_query(
+            "select e.symbol, e.trade_date, e.close, e.prev_close, e.turnover from stock_eod e "
+            "join stock_master m on m.symbol = e.symbol and m.series = e.series "
+            "where e.trade_date >= ? order by e.symbol, e.trade_date", self.db, params=(start,))
+
+    def _save_metrics(self, rows: list[dict]) -> None:
+        cols = METRIC_COLS
+        self.db.executemany(
+            f"insert or replace into stock_metrics ({','.join(cols)}) values ({','.join('?' * len(cols))})",
+            [tuple(r.get(c) for c in cols) for r in rows])
+        self.db.commit()
+
+    def _query_metrics(self, f: dict) -> list[dict]:
+        where, args = ["1=1"], []
+        for col, op in SCREEN_FILTERS.items():
+            for suffix, sql_op in (("min", ">="), ("max", "<=")):
+                key = f"{col}_{suffix}"
+                if f.get(key) is not None and op:
+                    where.append(f"{col} {sql_op} ?")
+                    args.append(f[key])
+        if f.get("risk"):
+            where.append(f"risk_level in ({','.join('?' * len(f['risk']))})")
+            args += f["risk"]
+        sort = f.get("sort") if f.get("sort") in METRIC_COLS else "avg_turnover"
+        direction = "asc" if f.get("asc") else "desc"
+        cur = self.db.execute(
+            f"select {','.join(METRIC_COLS)} from stock_metrics where {' and '.join(where)} "
+            f"order by {sort} is null, {sort} {direction} limit ?", (*args, int(f.get("limit", 50))))
+        return [dict(zip(METRIC_COLS, r)) for r in cur.fetchall()]
+
     def save_day(self, *a, **k):
         with self.lock:
             return self._save_day(*a, **k)
@@ -113,6 +188,38 @@ class SqliteStore:
     def index_history(self, *a, **k):
         with self.lock:
             return self._index_history(*a, **k)
+
+    def master_all(self, *a, **k):
+        with self.lock:
+            return self._master_all(*a, **k)
+
+    def latest_close(self, *a, **k):
+        with self.lock:
+            return self._latest_close(*a, **k)
+
+    def top_symbols(self, *a, **k):
+        with self.lock:
+            return self._top_symbols(*a, **k)
+
+    def save_news(self, *a, **k):
+        with self.lock:
+            return self._save_news(*a, **k)
+
+    def get_news(self, *a, **k):
+        with self.lock:
+            return self._get_news(*a, **k)
+
+    def eod_since(self, *a, **k):
+        with self.lock:
+            return self._eod_since(*a, **k)
+
+    def save_metrics(self, *a, **k):
+        with self.lock:
+            return self._save_metrics(*a, **k)
+
+    def query_metrics(self, *a, **k):
+        with self.lock:
+            return self._query_metrics(*a, **k)
 
 
 class SupabaseStore:
@@ -178,6 +285,98 @@ class SupabaseStore:
         if not rows:
             return pd.Series(dtype=float)
         return pd.Series([float(r["close"]) for r in rows], index=pd.to_datetime([r["trade_date"] for r in rows]))
+
+    def master_all(self) -> list[dict]:
+        return self._get_all("stock_master", {"select": "symbol,name,series", "order": "symbol"})
+
+    def latest_close(self, symbols: list[str]) -> dict[str, dict]:
+        out = {}
+        with self._client() as c:
+            for sym in symbols:
+                info = self.info(sym)
+                if not info:
+                    continue
+                r = c.get(f"{self.base}/stock_eod", params={
+                    "select": "trade_date,close", "symbol": f"eq.{sym}", "series": f"eq.{info['series']}",
+                    "order": "trade_date.desc", "limit": 1})
+                check(r)
+                rows = r.json()
+                if rows:
+                    out[sym] = {"date": rows[0]["trade_date"], "close": float(rows[0]["close"])}
+        return out
+
+    def top_symbols(self, n: int) -> list[dict]:
+        with self._client() as c:
+            r = c.get(f"{self.base}/stock_eod", params={"select": "trade_date", "order": "trade_date.desc", "limit": 1})
+            check(r)
+            last = r.json()[0]["trade_date"]
+            r = c.get(f"{self.base}/stock_eod", params={
+                "select": "symbol,turnover", "trade_date": f"eq.{last}", "series": "eq.EQ",
+                "order": "turnover.desc.nullslast", "limit": n})
+            check(r)
+            syms = [x["symbol"] for x in r.json()]
+            names = {}
+            if syms:
+                r = c.get(f"{self.base}/stock_master", params={
+                    "select": "symbol,name", "symbol": f"in.({','.join(chr(34) + x + chr(34) for x in syms)})"})
+                check(r)
+                names = {x["symbol"]: x["name"] for x in r.json()}
+        return [{"symbol": x, "name": names.get(x)} for x in syms]
+
+    def save_news(self, topic: str, items: list[dict]) -> None:
+        with self._client() as c:
+            r = c.delete(f"{self.base}/news_items", params={"topic": f"eq.{topic}"})
+            check(r)
+            self._upsert(c, "news_items", [{"topic": topic, **{k: i.get(k) for k in
+                         ("url", "title", "source", "published_at", "image")}} for i in items], "topic,url")
+
+    def get_news(self, topic: str, limit: int = 12) -> list[dict]:
+        with self._client() as c:
+            r = c.get(f"{self.base}/news_items", params={
+                "select": "title,url,source,published_at,image", "topic": f"eq.{topic}",
+                "order": "published_at.desc.nullslast", "limit": limit})
+            check(r)
+            return r.json()
+
+    def eod_since(self, start: str) -> pd.DataFrame:
+        """All EOD rows since `start`, fetched one trading day at a time (cheap pagination)."""
+        dates = [r["trade_date"] for r in self._get_all("index_eod", {
+            "select": "trade_date", "index_name": f"eq.{NIFTY}", "trade_date": f"gte.{start}", "order": "trade_date"})]
+        frames = []
+        for d in dates:
+            rows = self._get_all("stock_eod", {"select": "symbol,series,trade_date,close,prev_close,turnover",
+                                               "trade_date": f"eq.{d}", "order": "symbol"})
+            if rows:
+                frames.append(pd.DataFrame(rows))
+        if not frames:
+            return pd.DataFrame(columns=["symbol", "trade_date", "close", "prev_close", "turnover"])
+        df = pd.concat(frames, ignore_index=True)
+        master = pd.DataFrame(self._get_all("stock_master", {"select": "symbol,series"}))
+        df = df.merge(master, on=["symbol", "series"])
+        return df.drop(columns=["series"]).sort_values(["symbol", "trade_date"])
+
+    def save_metrics(self, rows: list[dict]) -> None:
+        with self._client() as c:
+            self._upsert(c, "stock_metrics", [{k: r.get(k) for k in METRIC_COLS} for r in rows], "symbol")
+
+    def query_metrics(self, f: dict) -> list[dict]:
+        params: dict = {"select": ",".join(METRIC_COLS), "limit": int(f.get("limit", 50))}
+        ands = []
+        for col in SCREEN_FILTERS:
+            if f.get(f"{col}_min") is not None:
+                ands.append(f"{col}.gte.{float(f[col + '_min'])}")
+            if f.get(f"{col}_max") is not None:
+                ands.append(f"{col}.lte.{float(f[col + '_max'])}")
+        if ands:
+            params["and"] = f"({','.join(ands)})"
+        if f.get("risk"):
+            params["risk_level"] = f"in.({','.join(f['risk'])})"
+        sort = f.get("sort") if f.get("sort") in METRIC_COLS else "avg_turnover"
+        params["order"] = f"{sort}.{'asc' if f.get('asc') else 'desc'}.nullslast"
+        with self._client() as c:
+            r = c.get(f"{self.base}/stock_metrics", params=params)
+            check(r)
+            return r.json()
 
 
 @lru_cache

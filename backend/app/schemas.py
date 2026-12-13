@@ -1,15 +1,15 @@
 from pydantic import BaseModel, Field
 
 DISCLAIMER = (
-    "Ye sirf educational analysis hai, investment advice nahi. Pichhla return future ki guarantee nahi hai. "
+    "For education only, not investment advice. Past returns do not guarantee future returns. "
     "Mutual fund investments are subject to market risks, read all scheme related documents carefully. "
-    "Nivesh se pehle SEBI registered investment adviser se salah lein."
+    "Please consult a SEBI-registered investment adviser before investing."
 )
 
 STOCK_DISCLAIMER = (
-    "Ye sirf educational analysis hai, investment advice ya stock recommendation nahi. "
-    "Hum SEBI registered research analyst nahi hain. Pichhla performance future ki guarantee nahi hai. "
-    "Investments in securities market are subject to market risks. Nivesh se pehle SEBI registered adviser se salah lein."
+    "For education only, not investment advice or a stock recommendation. "
+    "We are not a SEBI-registered research analyst. Past performance does not guarantee future results. "
+    "Investments in securities market are subject to market risks. Please consult a SEBI-registered adviser before investing."
 )
 
 

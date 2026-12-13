@@ -106,8 +106,12 @@ def store(tmp_path, monkeypatch):
             idx_rows.append({"index_name": NIFTY, "trade_date": d.date().isoformat(), "close": float(nifty[i])})
         st.save_day(rows, idx_rows)
     monkeypatch.setattr(stock_store, "get_store", lambda: st)
+    import app.routers.news as rn
+    import app.routers.portfolio as rp
+    import app.routers.screener as rs
     import app.routers.stocks as r
-    monkeypatch.setattr(r, "get_store", lambda: st)
+    for mod in (r, rn, rp, rs):
+        monkeypatch.setattr(mod, "get_store", lambda: st)
     return st
 
 

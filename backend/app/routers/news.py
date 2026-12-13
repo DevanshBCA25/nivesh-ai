@@ -1,0 +1,28 @@
+import re
+
+from fastapi import APIRouter, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
+
+from app.services import ai, news
+from app.services.stock_store import get_store
+
+router = APIRouter(prefix="/news", tags=["news"])
+
+
+@router.get("")
+async def get_news(symbol: str | None = Query(None, max_length=20), summary: bool = True):
+    topic = news.MARKET_TOPIC
+    if symbol:
+        topic = symbol.strip().upper()
+        if not re.match(r"^[A-Z0-9&\-]{1,20}$", topic):
+            raise HTTPException(status_code=422, detail="Invalid symbol")
+    try:
+        items = await run_in_threadpool(get_store().get_news, topic)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not load news right now.")
+    out = {"topic": topic, "items": items,
+           "attribution": "Headlines via the GDELT Project. Each story links to its original publisher."}
+    if summary and items:
+        label = "the Indian stock market" if topic == news.MARKET_TOPIC else topic
+        out["summary"] = await ai.summarize_headlines(label, [i["title"] for i in items])
+    return out

@@ -26,7 +26,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         while q and now - q[0] > 60:
             q.popleft()
         if len(q) >= self.per_minute:
-            return JSONResponse({"detail": "Bahut zyada requests, 1 minute baad try karein."}, status_code=429)
+            return JSONResponse({"detail": "Too many requests. Please try again in a minute."}, status_code=429)
         q.append(now)
         if len(self.hits) > 10_000:
             self.hits.clear()

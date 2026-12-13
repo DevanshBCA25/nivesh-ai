@@ -2,13 +2,17 @@ name: Daily data refresh (AMFI NAV + NSE EOD)
 
 on:
   schedule:
-    - cron: "30 17 * * 1-6"   # 11:00 PM IST, after AMFI publishes NAVs
+    - cron: "30 17 * * 1-6"   # 11:00 PM IST, after AMFI and NSE publish
   workflow_dispatch:
     inputs:
       from_date:
-        description: "Stock backfill start date (YYYY-MM-DD). Khaali = sirf aaj ka data"
+        description: "Stock backfill start date (YYYY-MM-DD). Empty = today only"
         required: false
         default: ""
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
 jobs:
   amfi:
@@ -23,14 +27,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m scripts.ingest_amfi
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FROM_DATE: ${{ github.event.inputs.from_date }}
 
   nse:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     defaults:
       run:
         working-directory: backend
@@ -40,10 +40,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      # NSE sometimes blocks cloud IPs; if this fails often, run it from your laptop instead
-      - run: |
+      - name: NSE prices
+        run: |
           if [ -n "$FROM_DATE" ]; then python -m scripts.ingest_nse --from "$FROM_DATE"; else python -m scripts.ingest_nse; fi
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FROM_DATE: ${{ github.event.inputs.from_date }}
+      - name: Screener metrics
+        run: python -m scripts.compute_metrics
+      - name: News headlines (GDELT)
+        run: python -m scripts.ingest_news --top 40
+        continue-on-error: true

@@ -52,6 +52,25 @@ create table if not exists index_eod (
   primary key (index_name, trade_date)
 );
 
+-- v4: screener metrics (recomputed daily) and news headlines
+create table if not exists stock_metrics (
+  symbol text primary key,
+  name text, series text, as_of date, last_close numeric,
+  ret_3m numeric, ret_1y numeric, volatility_1y numeric, beta_1y numeric,
+  max_drawdown_1y numeric, from_high numeric, avg_turnover numeric,
+  risk_level text, risk_score integer
+);
+
+create table if not exists news_items (
+  topic        text not null,      -- 'market' or an NSE symbol
+  url          text not null,
+  title        text not null,
+  source       text,
+  published_at timestamptz,
+  image        text,
+  primary key (topic, url)
+);
+
 -- ---------- user data (each user sees only their own rows) ----------
 create table if not exists profiles (
   id           uuid primary key references auth.users(id) on delete cascade,
@@ -93,6 +112,8 @@ alter table mf_nav       enable row level security;
 alter table stock_eod    enable row level security;
 alter table stock_master enable row level security;
 alter table index_eod    enable row level security;
+alter table stock_metrics enable row level security;
+alter table news_items   enable row level security;
 alter table profiles     enable row level security;
 alter table risk_profiles enable row level security;
 alter table watchlist    enable row level security;
@@ -106,6 +127,10 @@ drop policy if exists "public read eod" on stock_eod;
 create policy "public read eod" on stock_eod  for select using (true);
 drop policy if exists "public read stocks" on stock_master;
 create policy "public read stocks" on stock_master for select using (true);
+drop policy if exists "public read metrics" on stock_metrics;
+create policy "public read metrics" on stock_metrics for select using (true);
+drop policy if exists "public read news" on news_items;
+create policy "public read news" on news_items for select using (true);
 drop policy if exists "public read index" on index_eod;
 create policy "public read index" on index_eod  for select using (true);
 -- writes to reference tables only via service_role key (bypasses RLS)
@@ -127,8 +152,8 @@ create policy "own sip plans" on sip_plans
 
 -- Reference data: everyone can read, only the server (service_role) can write
 grant usage on schema public to anon, authenticated, service_role;
-grant select on mf_schemes, mf_nav, stock_master, stock_eod, index_eod to anon, authenticated;
-grant select, insert, update, delete on mf_schemes, mf_nav, stock_master, stock_eod, index_eod to service_role;
+grant select on mf_schemes, mf_nav, stock_master, stock_eod, index_eod, stock_metrics, news_items to anon, authenticated;
+grant select, insert, update, delete on mf_schemes, mf_nav, stock_master, stock_eod, index_eod, stock_metrics, news_items to service_role;
 
 -- User data: logged-in users (row level security limits them to their own rows)
 grant select, insert, update, delete on profiles, risk_profiles, watchlist, sip_plans to authenticated;

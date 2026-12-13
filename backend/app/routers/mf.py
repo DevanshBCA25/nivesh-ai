@@ -14,7 +14,7 @@ async def search(q: str = Query(min_length=2, max_length=80)):
     try:
         return {"results": await mf_data.search_schemes(q)}
     except Exception:
-        raise HTTPException(status_code=502, detail="Fund list abhi load nahi ho payi, thodi der baad try karein.")
+        raise HTTPException(status_code=502, detail="Could not load the fund list right now. Please try again in a minute.")
 
 
 MAX_SUMMARY_CODES = 30
@@ -26,7 +26,7 @@ async def _summary_one(code: int) -> dict:
     except Exception:
         return {"scheme_code": code, "scheme_name": None, "latest_nav": None,
                 "returns": {"1y": None, "3y": None}, "risk": {"level": "Unknown", "score": None},
-                "error": "data load nahi hua"}
+                "error": "data unavailable"}
     if nav.empty:
         return {"scheme_code": code, "scheme_name": meta.get("scheme_name"), "latest_nav": None,
                 "returns": {"1y": None, "3y": None}, "risk": {"level": "Unknown", "score": None}}
@@ -46,9 +46,9 @@ async def summary(codes: str = Query(min_length=1, max_length=400)):
     try:
         parsed = list(dict.fromkeys(int(c) for c in codes.split(",") if c.strip()))
     except ValueError:
-        raise HTTPException(status_code=422, detail="codes sirf numbers hone chahiye, comma se alag")
+        raise HTTPException(status_code=422, detail="codes must be comma-separated numbers")
     if not parsed or len(parsed) > MAX_SUMMARY_CODES:
-        raise HTTPException(status_code=422, detail=f"1 se {MAX_SUMMARY_CODES} codes tak bhejo")
+        raise HTTPException(status_code=422, detail=f"Send between 1 and {MAX_SUMMARY_CODES} codes")
     return {"results": await asyncio.gather(*(_summary_one(c) for c in parsed)), "disclaimer": DISCLAIMER}
 
 
@@ -75,9 +75,9 @@ async def analyze(code: int, explain: bool = True):
     try:
         meta, nav = await mf_data.scheme_history(code)
     except Exception:
-        raise HTTPException(status_code=502, detail="NAV data abhi load nahi ho paya.")
+        raise HTTPException(status_code=502, detail="Could not load NAV data right now. Please try again.")
     if nav.empty:
-        raise HTTPException(status_code=404, detail="Is scheme ka NAV data nahi mila.")
+        raise HTTPException(status_code=404, detail="No NAV data found for this scheme.")
     stats = analyze_series(nav, get_settings().risk_free_rate)
     weekly = nav.resample("W").last().dropna()
     result = {
@@ -94,7 +94,7 @@ async def analyze(code: int, explain: bool = True):
     }
     if explain:
         facts = {
-            "name": meta.get("scheme_name", "Is fund"),
+            "name": meta.get("scheme_name", "This fund"),
             "category": meta.get("scheme_category"),
             "cagr_1y": stats["returns"]["1y"], "cagr_3y": stats["returns"]["3y"],
             "cagr_5y": stats["returns"]["5y"], "volatility": stats["volatility_3y"],
@@ -135,11 +135,11 @@ async def sip(req: SipRequest):
     try:
         meta, nav = await mf_data.scheme_history(req.scheme_code)
     except Exception:
-        raise HTTPException(status_code=502, detail="NAV data abhi load nahi ho paya.")
+        raise HTTPException(status_code=502, detail="Could not load NAV data right now. Please try again.")
     picked = metrics.sip_scenario_rates(nav, req.years)
     if picked is None:
         out = sip_projection(req, req.assumed_rates, "assumed")
-        out["note"] = "Is fund ka itna purana data nahi hai, isliye general assumption use kiya."
+        out["note"] = "This fund does not have enough history yet, so general assumptions were used."
         return out
     rates, rng = picked
     out = sip_projection(req, rates, "historical_rolling")

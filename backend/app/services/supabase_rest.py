@@ -21,8 +21,8 @@ def check(r: httpx.Response) -> None:
     """raise_for_status with a hint, since 401/403 here almost always means the wrong key."""
     if r.status_code in (401, 403):
         raise RuntimeError(
-            f"Supabase ne {r.status_code} diya ({r.text[:200]}). "
-            "SUPABASE_SERVICE_ROLE_KEY mein 'service_role' / 'secret' key honi chahiye, "
-            "'anon' / 'publishable' key nahi. Aur schema.sql run hua ho."
+            f"Supabase returned {r.status_code} ({r.text[:200]}). "
+            "SUPABASE_SERVICE_ROLE_KEY must be the 'service_role' / 'secret' key (not anon / publishable), "
+            "and schema.sql + grants.sql must have been run."
         )
     r.raise_for_status()

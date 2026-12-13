@@ -28,29 +28,29 @@ def build_report(adj_close: pd.Series, raw: pd.DataFrame, index: pd.Series) -> d
     if r1 is not None and n1 is not None:
         diff = r1 - n1
         if diff > 0.02:
-            good.append(f"Pichhle 1 saal mein Nifty 50 se {_pct(diff)} zyada return ({_pct(r1)} vs {_pct(n1)}).")
+            good.append(f"Beat the Nifty 50 by {_pct(diff)} over the last year ({_pct(r1)} vs {_pct(n1)}).")
         elif diff < -0.02:
-            watch.append(f"Pichhle 1 saal mein Nifty 50 se {_pct(-diff)} kam return ({_pct(r1)} vs {_pct(n1)}).")
+            watch.append(f"Trailed the Nifty 50 by {_pct(-diff)} over the last year ({_pct(r1)} vs {_pct(n1)}).")
     if r3 is not None and r3 > 0.12:
-        good.append(f"3 saal ka saalana return {_pct(r3)} raha.")
+        good.append(f"Returned {_pct(r3)} a year over 3 years.")
     elif r3 is not None and r3 < 0:
-        watch.append(f"3 saal mein saalana {_pct(r3)}, yaani paisa ghata.")
+        watch.append(f"Lost money over 3 years ({_pct(r3)} a year).")
     if b is not None:
         if b > 1.2:
-            watch.append(f"Beta {b:.2f}: market 1% hile to ye lagbhag {b:.1f}% hilta hai (zyada jhatke).")
+            watch.append(f"Beta {b:.2f}: moves about {b:.1f}% when the market moves 1% (bigger swings).")
         elif b < 0.8:
-            good.append(f"Beta {b:.2f}: market ke mukable kam hilta hai.")
+            good.append(f"Beta {b:.2f}: moves less than the market.")
     if mdd is not None and mdd < -0.5:
-        watch.append(f"Ek baar peak se {_pct(abs(mdd))} tak gir chuka hai.")
+        watch.append(f"Has fallen {_pct(abs(mdd))} from a peak at one point.")
     if rng and rng["from_high"] < -0.25:
-        watch.append(f"52-week high se {_pct(abs(rng['from_high']))} neeche chal raha hai.")
+        watch.append(f"Trading {_pct(abs(rng['from_high']))} below its 52-week high.")
     elif rng and rng["from_high"] > -0.05:
-        good.append("52-week high ke paas chal raha hai.")
+        good.append("Trading close to its 52-week high.")
     if avg_turnover is not None:
         if avg_turnover < 1e7:
-            watch.append("Roz ka trading kam hai (₹1 crore se kam), khareedna-bechna mushkil ho sakta hai.")
+            watch.append("Low daily trading (under ₹1 crore), so orders may be harder to fill.")
         elif avg_turnover > 1e9:
-            good.append("Roz bahut trading hoti hai (₹100 crore+), liquidity achhi hai.")
+            good.append("Heavily traded (₹100 crore+ a day), so liquidity is high.")
 
     return {
         "returns": {"1y": r1, "3y": r3, "5y": r5},
@@ -64,5 +64,5 @@ def build_report(adj_close: pd.Series, raw: pd.DataFrame, index: pd.Series) -> d
         "risk": metrics.stock_risk_level(vol, mdd, b),
         "positives": good,
         "watch_points": watch,
-        "data_note": "Price data NSE bhavcopy se, splits/bonus adjust kiye gaye. Company results (PE, profit) jaldi aayenge.",
+        "data_note": "Prices from NSE bhavcopy, adjusted for splits and bonus issues. Company fundamentals (P/E, profit) coming soon.",
     }
