@@ -171,3 +171,16 @@ def fx_table(series: dict[str, dict[str, float]]) -> tuple[str | None, list[dict
             seen_week.add(wk)
             chart.append({"d": d, "v": round(1 / v, 3)})
     return last, rows, chart
+
+
+def eur_to_inr_base(series: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
+    """{date: {CUR: per EUR}} incl. INR -> {date: {CUR: per INR}} incl. EUR."""
+    out = {}
+    for d, rates in series.items():
+        inr = rates.get("INR")
+        if not inr:
+            continue
+        row = {k: v / inr for k, v in rates.items() if k != "INR" and v}
+        row["EUR"] = 1 / inr
+        out[d] = row
+    return out

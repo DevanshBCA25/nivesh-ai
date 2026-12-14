@@ -110,7 +110,7 @@ async def etfs():
             "disclaimer": STOCK_DISCLAIMER}
 
 
-FX_URL = "https://api.frankfurter.dev/v1/{start}..?base=INR&symbols={symbols}"
+FX_URL = "https://api.frankfurter.dev/v1/{start}..?base=EUR&symbols={symbols}"
 
 
 @router.get("/markets/currencies")
@@ -119,9 +119,11 @@ async def currencies():
     start = (date.today() - timedelta(days=400)).isoformat()
     try:
         async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
-            r = await c.get(FX_URL.format(start=start, symbols=",".join(markets.CURRENCIES)))
+            syms = ",".join(["INR", *(k for k in markets.CURRENCIES if k != "EUR")])
+            r = await c.get(FX_URL.format(start=start, symbols=syms))
             r.raise_for_status()
-            series = r.json().get("rates", {})
+            # base=EUR keeps full precision (base=INR rounds small rates like EUR to 0.01)
+            series = markets.eur_to_inr_base(r.json().get("rates", {}))
     except Exception:
         raise HTTPException(status_code=502, detail="Currency rates are not available right now.")
     as_of, rows, chart = markets.fx_table(series)

@@ -196,3 +196,11 @@ def test_news_categories(store):  # noqa: F811
     r = client.get("/news?category=economy&summary=false")
     assert r.status_code == 200 and len(r.json()["items"]) == 2 and "economy" in r.json()["categories"]
     assert client.get("/news?category=nope").status_code == 422
+
+
+def test_eur_base_conversion_keeps_precision():
+    from app.services import markets
+    out = markets.eur_to_inr_base({"2026-12-11": {"INR": 100.37, "USD": 1.0861}})
+    _, rows, _ = markets.fx_table(out)
+    by = {r["code"]: r["inr"] for r in rows}
+    assert abs(by["EUR"] - 100.37) < 1e-9 and abs(by["USD"] - 100.37 / 1.0861) < 1e-9
