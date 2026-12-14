@@ -160,6 +160,18 @@ class SqliteStore:
             dates)
         return [{"index_name": a, "trade_date": b, "close": c} for a, b, c in cur.fetchall()]
 
+    def _index_dates(self) -> list[str]:
+        return [r[0] for r in self.db.execute(
+            "select trade_date from index_eod where index_name = ? order by trade_date", (NIFTY,)).fetchall()]
+
+    def _index_on(self, dates: list[str]) -> list[dict]:
+        if not dates:
+            return []
+        cur = self.db.execute(
+            f"select index_name, trade_date, close from index_eod where trade_date in ({','.join('?' * len(dates))})",
+            dates)
+        return [{"index_name": a, "trade_date": b, "close": c} for a, b, c in cur.fetchall()]
+
     def _metrics_for(self, symbols: list[str]) -> list[dict]:
         if not symbols:
             return []
@@ -199,6 +211,14 @@ class SqliteStore:
     def index_latest(self, *a, **k):
         with self.lock:
             return self._index_latest(*a, **k)
+
+    def index_dates(self, *a, **k):
+        with self.lock:
+            return self._index_dates(*a, **k)
+
+    def index_on(self, *a, **k):
+        with self.lock:
+            return self._index_on(*a, **k)
 
     def metrics_for(self, *a, **k):
         with self.lock:
@@ -412,6 +432,16 @@ class SupabaseStore:
             return []
         return self._get_all("index_eod", {"select": "index_name,trade_date,close",
                                            "trade_date": f"in.({','.join(dates)})", "order": "index_name"})
+
+    def index_dates(self) -> list[str]:
+        return [r["trade_date"] for r in self._get_all("index_eod", {
+            "select": "trade_date", "index_name": f"eq.{NIFTY}", "order": "trade_date"})]
+
+    def index_on(self, dates: list[str]) -> list[dict]:
+        if not dates:
+            return []
+        return self._get_all("index_eod", {"select": "index_name,trade_date,close",
+                                           "trade_date": f"in.({','.join(dates)})", "order": "index_name,trade_date"})
 
     def metrics_for(self, symbols: list[str]) -> list[dict]:
         if not symbols:

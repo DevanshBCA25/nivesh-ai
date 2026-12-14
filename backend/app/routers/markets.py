@@ -1,3 +1,6 @@
+from datetime import date, timedelta
+
+import httpx
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
@@ -66,3 +69,62 @@ async def quotes(symbols: str = Query(min_length=1, max_length=1200)):
         out.append({**row, "ret_1y": m.get("ret_1y"), "from_high": m.get("from_high"),
                     "volatility_1y": m.get("volatility_1y"), "risk_level": m.get("risk_level") or "Unknown"})
     return {"results": out, "disclaimer": STOCK_DISCLAIMER}
+
+
+GROUPS = {"broad": markets.BROAD, "sectors": markets.SECTORS, "bonds": markets.BONDS}
+
+
+@router.get("/markets/indices")
+@cached(1800)
+async def indices(group: str = Query("all", pattern="^(all|broad|sectors|bonds)$")):
+    store = get_store()
+    try:
+        dates = markets.period_dates(await run_in_threadpool(store.index_dates))
+        rows = await run_in_threadpool(store.index_on, sorted(set(dates.values())))
+    except Exception:
+        raise HTTPException(status_code=502, detail="Index data is not available right now.")
+    names = None if group == "all" else GROUPS[group]
+    table = markets.index_table(rows, dates, names)
+    if group == "all":
+        bonds = set(markets.BONDS) | {n for n in (r["name"] for r in table) if "G-Sec" in n or "Bond" in n or "Rate" in n}
+        table = [r for r in table if r["name"] not in bonds]
+    return {"as_of": dates.get("now"), "group": group, "indices": table,
+            "note": "1D to 1Y are simple changes; 3Y and 5Y are per-year (CAGR). Past data, not a promise."}
+
+
+@router.get("/markets/etfs")
+@cached(1800)
+async def etfs():
+    try:
+        q = [v for v in (await _quotes()).values() if markets.is_fund_like(v["symbol"], v.get("name"))
+             and (v.get("turnover") or 0) > 0]
+        mets = {m["symbol"]: m for m in await run_in_threadpool(get_store().metrics_for, [v["symbol"] for v in q])}
+    except Exception:
+        raise HTTPException(status_code=502, detail="ETF data is not available right now.")
+    rows = []
+    for v in sorted(q, key=lambda x: x.get("turnover") or 0, reverse=True):
+        m = mets.get(v["symbol"], {})
+        rows.append({**v, "kind": markets.etf_kind(v["symbol"], v.get("name")), "ret_1y": m.get("ret_1y"),
+                     "volatility_1y": m.get("volatility_1y"), "from_high": m.get("from_high")})
+    return {"etfs": rows, "note": "ETFs trade on NSE like shares. Prices are end-of-day.",
+            "disclaimer": STOCK_DISCLAIMER}
+
+
+FX_URL = "https://api.frankfurter.dev/v1/{start}..?base=INR&symbols={symbols}"
+
+
+@router.get("/markets/currencies")
+@cached(6 * 3600)
+async def currencies():
+    start = (date.today() - timedelta(days=400)).isoformat()
+    try:
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+            r = await c.get(FX_URL.format(start=start, symbols=",".join(markets.CURRENCIES)))
+            r.raise_for_status()
+            series = r.json().get("rates", {})
+    except Exception:
+        raise HTTPException(status_code=502, detail="Currency rates are not available right now.")
+    as_of, rows, chart = markets.fx_table(series)
+    return {"as_of": as_of, "rates": rows, "usd_inr_chart": chart,
+            "note": "Reference rates published by the European Central Bank (via Frankfurter), once per working day. "
+                    "Banks and money changers charge their own rates."}

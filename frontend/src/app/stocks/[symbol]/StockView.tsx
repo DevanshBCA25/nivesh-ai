@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import AdvancedChart from "@/components/AdvancedChart";
 import GoldArea from "@/components/GoldArea";
 import NewsList from "@/components/NewsList";
 import RiskMeter from "@/components/RiskMeter";
@@ -79,7 +80,7 @@ export default function StockView() {
       {data.ai && <AiBox text={data.ai.text} />}
 
       <div>
-        <GoldArea data={data.chart} label="Price (adjusted)" />
+        {data.daily && data.daily.length > 1 ? <AdvancedChart daily={data.daily} symbol={data.symbol} /> : <GoldArea data={data.chart} label="Price (adjusted)" />}
         <p className="mt-2 text-xs text-muted">{data.data_note} Data since {data.history_start}.</p>
       </div>
 

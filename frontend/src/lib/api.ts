@@ -63,9 +63,12 @@ export interface StockReport {
   risk: { level: RiskLevel; score: number | null };
   positives: string[]; watch_points: string[]; data_note: string;
   chart: { d: string; v: number }[];
+  daily?: DailyPoint[];
   ai?: { source: string; text: string };
   disclaimer: string;
 }
+
+export interface DailyPoint { d: string; v: number; n: number | null; vol: number | null }
 
 export interface CompareRow {
   symbol: string; name: string | null;
@@ -114,3 +117,10 @@ export interface MarketOverview {
   gainers: Quote[]; losers: Quote[]; most_active: Quote[]; at_52w_high: ScreenRow[];
   breadth: { advances: number; declines: number; unchanged: number }; note: string;
 }
+
+export type PeriodKey = "1d" | "1w" | "1m" | "3m" | "1y" | "3y" | "5y";
+export interface IndexRow { name: string; close: number; returns: Record<PeriodKey, number | null> }
+export interface IndicesResult { as_of: string | null; group: string; indices: IndexRow[]; note: string }
+export interface EtfRow extends Quote { kind: string }
+export interface FxRow { code: string; name: string; inr: number; change_1d: number | null; change_1m: number | null; change_1y: number | null }
+export interface FxResult { as_of: string | null; rates: FxRow[]; usd_inr_chart: { d: string; v: number }[]; note: string }

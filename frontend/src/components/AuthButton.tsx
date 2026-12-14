@@ -12,7 +12,7 @@ export default function AuthButton() {
   }
   return (
     <span className="flex items-center gap-4 whitespace-nowrap">
-      <Link href="/watchlist" className="hover:text-gold-light">Watchlist</Link>
+      <Link href="/watchlist" className="hover:text-gold-light">Fund watchlist</Link>
       <Link href="/account" className="hover:text-gold-light">Account</Link>
       <button onClick={() => supabase?.auth.signOut()} className="hover:text-rose-300">Sign out</button>
     </span>

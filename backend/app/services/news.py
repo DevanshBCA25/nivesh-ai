@@ -14,13 +14,29 @@ from defusedxml import ElementTree as ET
 
 MARKET_TOPIC = "market"
 
-# (source name shown to users, feed URL). A feed that fails is skipped; the others still work.
-FEEDS: list[tuple[str, str]] = [
-    ("The Economic Times", "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"),
-    ("The Economic Times", "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms"),
-    ("Mint", "https://www.livemint.com/rss/markets"),
-    ("Business Standard", "https://www.business-standard.com/rss/markets-106.rss"),
-    ("Business Standard", "https://www.business-standard.com/rss/companies-101.rss"),
+# News sections shown on the site: key -> label
+CATEGORIES = {
+    "market": "Markets", "economy": "Economy & Policy", "companies": "Companies", "tech": "Tech",
+    "money": "Personal Finance", "funds": "Mutual Funds", "ipo": "IPOs",
+}
+
+# (section, source name shown to users, feed URL). A feed that fails is skipped; the others still work.
+FEEDS: list[tuple[str, str, str]] = [
+    ("market", "The Economic Times", "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"),
+    ("market", "The Economic Times", "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms"),
+    ("market", "Mint", "https://www.livemint.com/rss/markets"),
+    ("market", "Business Standard", "https://www.business-standard.com/rss/markets-106.rss"),
+    ("companies", "Business Standard", "https://www.business-standard.com/rss/companies-101.rss"),
+    ("companies", "Mint", "https://www.livemint.com/rss/companies"),
+    ("economy", "The Economic Times", "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms"),
+    ("economy", "Mint", "https://www.livemint.com/rss/economy"),
+    ("economy", "Business Standard", "https://www.business-standard.com/rss/economy-102.rss"),
+    ("tech", "The Economic Times", "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"),
+    ("tech", "Mint", "https://www.livemint.com/rss/technology"),
+    ("money", "Mint", "https://www.livemint.com/rss/money"),
+    ("money", "Business Standard", "https://www.business-standard.com/rss/pf-114.rss"),
+    ("funds", "The Economic Times", "https://economictimes.indiatimes.com/mf/rssfeeds/359241701.cms"),
+    ("ipo", "The Economic Times", "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms"),
 ]
 
 _SUFFIXES = re.compile(r"\b(limited|ltd\.?|lt|ltd|inds?\.?|industries|corp(oration)?|co\.?|company|the|india|of)\b", re.I)

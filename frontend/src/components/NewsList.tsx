@@ -12,16 +12,17 @@ function ago(iso: string | null, now: number) {
   return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 }
 
-export default function NewsList({ symbol, limit = 12 }: { symbol?: string; limit?: number }) {
+export default function NewsList({ symbol, category, limit = 12 }: { symbol?: string; category?: string; limit?: number }) {
   const [data, setData] = useState<NewsResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    api<NewsResult>(`/news${symbol ? `?symbol=${encodeURIComponent(symbol)}` : ""}`)
+    const qs = symbol ? `?symbol=${encodeURIComponent(symbol)}` : category ? `?category=${encodeURIComponent(category)}` : "";
+    api<NewsResult>(`/news${qs}`)
       .then((d) => { setData(d); setNow(Date.now()); })
       .catch(() => setFailed(true));
-  }, [symbol]);
+  }, [symbol, category]);
 
   if (failed) return <p className="text-sm text-muted">News is not available right now.</p>;
   if (!data) return <Loading text="Loading headlines…" />;

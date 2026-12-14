@@ -60,6 +60,9 @@ npm run build
       risk meter, compare stocks. Next for stocks: fundamentals from NSE/BSE result filings
 - [x] v4 (most): premium dark/gold English UI, portfolio tracker (local holdings), screener
       (`stock_metrics` table), market + company news from publisher RSS feeds with AI summary. Pending: alerts
+- [x] v4.5: Yahoo-style menus — Markets (indices, sectors, ETFs, gold & silver, G-Sec bonds, currencies via
+      ECB/Frankfurter), news sections, advanced charts, watchlists, calculators (`frontend/src/lib/calc.ts`,
+      tests in `frontend/tests`, run `npm test`), learn guides (`frontend/src/lib/learn.ts`)
 - [ ] v5: live prices via broker API
 
 ## Conventions

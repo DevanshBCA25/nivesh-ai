@@ -38,7 +38,10 @@ await check("Home page + disclaimer + nav", async () => {
   await page.goto(BASE);
   await page.getByText("Understand your money with").waitFor();
   await page.getByText("Important:").first().waitFor();
-  for (const l of ["Risk Profile", "Funds", "Stocks", "Screener", "Compare", "Portfolio", "News", "SIP"]) await page.getByRole("link", { name: l }).first().waitFor();
+  for (const m of ["Markets", "News", "Research & Tools", "Personal Finance"]) await page.getByRole("button", { name: m }).waitFor();
+  await page.getByRole("button", { name: "Personal Finance" }).hover();
+  await page.getByRole("link", { name: /^Calculators/ }).click();
+  await page.waitForURL(/\/calculators/);
   await shot(page, "01-home");
 });
 
@@ -283,13 +286,74 @@ await check("Stock page: add to watchlist button", async () => {
   await page.getByRole("button", { name: /In watchlist/ }).waitFor();
 });
 
+await check("Menus lead to indices, sectors, bonds, ETFs, gold", async () => {
+  const counts = [];
+  for (const [path, text] of [["/markets/indices", "Broad market"], ["/markets/sectors", "Nifty IT"], ["/markets/bonds", "Nifty 10 yr Benchmark G-Sec"],
+    ["/markets/etfs", "NIFTYBEES"], ["/markets/etfs?kind=Gold", "GOLDBEES"]]) {
+    await page.goto(BASE + path);
+    await page.getByText(text).first().waitFor({ timeout: 30000 });
+    counts.push(await page.locator("tbody tr").count());
+  }
+  await shot(page, "13-gold");
+  return counts.join(" / ") + " rows";
+});
+
+await check("News sections switch", async () => {
+  await page.goto(`${BASE}/news?c=economy`);
+  await page.getByRole("heading", { name: "Economy & Policy news" }).waitFor();
+  await page.getByRole("link", { name: "Tech" }).first().click();
+  await page.getByRole("heading", { name: "Tech news" }).waitFor();
+});
+
+await check("Advanced chart: ranges and overlays", async () => {
+  await page.goto(`${BASE}/charts?s=RELIANCE`);
+  await page.locator(".recharts-area").first().waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "3M", exact: true }).click();
+  await page.getByRole("button", { name: /200-day avg/ }).click();
+  await page.getByRole("button", { name: /vs Nifty 50/ }).click();
+  await page.waitForTimeout(400);
+  const lines = await page.locator(".recharts-line").count();
+  await shot(page, "14-chart");
+  if (lines < 3) throw new Error(`expected 3 overlay lines, got ${lines}`);
+});
+
+await check("Calculators: EMI, PPF and tax numbers", async () => {
+  await page.goto(`${BASE}/calculators?c=emi`);
+  await page.getByRole("button", { name: "Home loan example" }).click();
+  const emiTxt = await page.getByTestId("out-Monthly EMI").innerText();
+  if (emiTxt !== "₹21,696") throw new Error(`EMI ${emiTxt}`);
+  await page.goto(`${BASE}/calculators?c=ppf`);
+  const ppfTxt = await page.getByTestId("out-Maturity value").innerText();
+  await page.goto(`${BASE}/calculators?c=tax`);
+  await page.locator('input[type=number]').first().fill("1275000");
+  await page.locator('input[type=number]').nth(2).fill("0");
+  const t = await page.getByTestId("out-New regime tax").innerText();
+  if (t !== "₹0") throw new Error(`new regime tax at 12.75L salary = ${t}`);
+  await shot(page, "15-tax");
+  return `EMI ${emiTxt}, PPF ${ppfTxt}`;
+});
+
+await check("Learn guide page", async () => {
+  await page.goto(`${BASE}/learn/loans`);
+  await page.getByRole("heading", { name: "Loans & EMIs" }).waitFor();
+  await page.getByRole("link", { name: "EMI calculator →" }).waitFor();
+});
+
+await check("Mobile menu opens and navigates", async () => {
+  const m = await newPage({ width: 375, height: 800 });
+  await m.goto(BASE);
+  await m.getByRole("button", { name: "Menu" }).click();
+  await m.getByRole("link", { name: "Currencies" }).click();
+  await m.waitForURL(/currencies/);
+});
+
 await check("Login page without Supabase keys", async () => {
   await page.goto(`${BASE}/login`);
   await page.getByText(/Sign-in is not set up yet/).waitFor();
 });
 
 await check("Disclaimer on every page", async () => {
-  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/markets", "/watchlists", "/login", "/watchlist", "/account"]) {
+  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/markets", "/watchlists", "/markets/indices", "/markets/etfs", "/calculators", "/learn", "/charts", "/login", "/watchlist", "/account"]) {
     await page.goto(BASE + p);
     await page.getByText("Important:").first().waitFor({ timeout: 10000 });
   }
@@ -303,10 +367,14 @@ for (const [n, path, waitText] of [
   ["compare", "/compare?symbols=RELIANCE,TCS", "Volatility"],
   ["sip", "/sip", "SIP goal calculator"],
   ["screener", "/screener", "stocks match"],
-  ["portfolio", "/portfolio", "Portfolio tracker"],
+  ["portfolio", "/portfolio", "Your holdings stay on this device"],
   ["quiz", "/quiz", "Question 1 of 7"],
   ["markets", "/markets", "Market breadth"],
   ["watchlists", "/watchlists", "My watchlists"],
+  ["indices", "/markets/indices", "Broad market"],
+  ["calculators", "/calculators?c=retirement", "Corpus needed"],
+  ["chart", "/charts?s=TCS", "50-day avg"],
+  ["learn", "/learn/insurance", "Term life insurance"],
 ]) {
   await check(`Mobile 375px: ${n} (no sideways scroll)`, async () => {
     await mob.goto(BASE + path);

@@ -155,3 +155,44 @@ def test_markets_and_quotes_endpoints(store):  # noqa: F811
     q = client.get("/stocks/quotes?symbols=alpha,NOPE").json()["results"]
     assert q[0]["symbol"] == "ALPHA" and q[0]["change_pct"] is not None and q[0]["ret_1y"] is not None
     assert q[1]["error"] == "Not found"
+
+
+def test_period_dates_and_index_table():
+    from app.services import markets
+    dates = [d.date().isoformat() for d in pd.bdate_range("2021-01-01", "2026-12-11")]
+    pdates = markets.period_dates(dates)
+    assert pdates["now"] == "2026-12-11" and pdates["1d"] == "2026-12-10"
+    assert pdates["1y"] <= "2025-12-11" and pdates["5y"] <= "2021-12-11"
+    rows = [{"index_name": "X", "trade_date": pdates[k], "close": v}
+            for k, v in (("now", 121.0), ("1d", 120.0), ("1y", 110.0), ("3y", 100.0 / 1.21 * 1.21 ** 0))]
+    rows[-1]["close"] = 121.0 / 1.1 ** 3  # 10% a year over 3 years
+    t = markets.index_table(rows, pdates)
+    assert abs(t[0]["returns"]["1y"] - 0.1) < 1e-9 and abs(t[0]["returns"]["3y"] - 0.1) < 1e-9
+    assert t[0]["returns"]["5y"] is None
+
+
+def test_fx_table_and_etf_kind():
+    from app.services import markets
+    series = {"2025-12-01": {"USD": 1 / 80}, "2026-11-10": {"USD": 1 / 86}, "2026-12-10": {"USD": 1 / 87.5},
+              "2026-12-11": {"USD": 1 / 88}}
+    as_of, rows, chart = markets.fx_table(series)
+    usd = rows[0]
+    assert as_of == "2026-12-11" and usd["code"] == "USD" and abs(usd["inr"] - 88) < 1e-9
+    assert abs(usd["change_1y"] - 0.1) < 1e-9 and abs(usd["change_1d"] - (88 / 87.5 - 1)) < 1e-9
+    assert chart[-1]["v"] in (87.5, 88.0)
+    assert markets.etf_kind("GOLDBEES", "NIP IND ETF GOLD BEES") == "Gold"
+    assert markets.etf_kind("NIFTYBEES", "NIP IND ETF NIFTY BEES") == "Equity index"
+    assert markets.etf_kind("LIQUIDBEES", "NIP IND ETF LIQUID BEES") == "Liquid / money market"
+
+
+def test_indices_endpoint(store):  # noqa: F811
+    r = client.get("/markets/indices?group=broad")
+    assert r.status_code == 200 and r.json()["indices"][0]["name"] == "Nifty 50"
+    assert client.get("/markets/indices?group=evil").status_code == 422
+
+
+def test_news_categories(store):  # noqa: F811
+    store.save_news("cat:economy", news.dedupe(news.parse_feed(RSS_SAMPLE, "Example")))
+    r = client.get("/news?category=economy&summary=false")
+    assert r.status_code == 200 and len(r.json()["items"]) == 2 and "economy" in r.json()["categories"]
+    assert client.get("/news?category=nope").status_code == 422

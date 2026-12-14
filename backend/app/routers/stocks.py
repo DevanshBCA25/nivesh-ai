@@ -80,9 +80,11 @@ async def report(symbol: str, explain: bool = True):
     def work():
         info, raw, adj = load(sym)
         index = get_store().index_history(NIFTY)
-        return info, raw, adj, build_report(adj, raw, index)
+        return info, raw, adj, build_report(adj, raw, index), index
 
-    info, raw, adj, rep = await run_in_threadpool(work)
+    info, raw, adj, rep, index = await run_in_threadpool(work)
+    nifty = index.reindex(adj.index).ffill()
+    vol = raw["volume"].reindex(adj.index) if "volume" in raw else None
     weekly = adj.resample("W").last().dropna()
     out = {
         "symbol": sym, "name": info.get("name"), "isin": info.get("isin"), "series": info.get("series"),
@@ -90,6 +92,11 @@ async def report(symbol: str, explain: bool = True):
         "history_start": raw.index[0].date().isoformat(),
         **rep,
         "chart": [{"d": d.date().isoformat(), "v": round(float(v), 2)} for d, v in weekly.items()],
+        # daily adjusted closes for the advanced chart (ranges, moving averages, Nifty overlay, volume)
+        "daily": [{"d": d.date().isoformat(), "v": round(float(v), 2),
+                   "n": (round(float(nifty[d]), 2) if pd.notna(nifty.get(d)) else None),
+                   "vol": (int(vol[d]) if vol is not None and pd.notna(vol.get(d)) else None)}
+                  for d, v in adj.items()],
         "disclaimer": STOCK_DISCLAIMER,
     }
     if explain:
