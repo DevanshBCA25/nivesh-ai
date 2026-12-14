@@ -2,25 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import AdvancedChart from "@/components/AdvancedChart";
 import StockSearch from "@/components/StockSearch";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { api, type StockReport } from "@/lib/api";
+import { useApi, type StockReport } from "@/lib/api";
 
 export default function ChartsView() {
   const s = (useSearchParams().get("s") ?? "NIFTYBEES").toUpperCase();
   const router = useRouter();
-  const [data, setData] = useState<StockReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    api<StockReport>(`/stocks/${encodeURIComponent(s)}?explain=false`)
-      .then((d) => { if (live) { setData(d); setError(null); } })
-      .catch((e) => { if (live) setError(e.message); });
-    return () => { live = false; };
-  }, [s]);
+  const { data, error } = useApi<StockReport>(`/stocks/${encodeURIComponent(s)}?explain=false`);
 
   return (
     <div className="space-y-6">

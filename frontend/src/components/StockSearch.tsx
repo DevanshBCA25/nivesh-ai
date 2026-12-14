@@ -27,7 +27,7 @@ export default function StockSearch({ onPick, placeholder }: { onPick: (h: Stock
   return (
     <div className="relative">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? "Search by NSE symbol or company name…"} className="input" />
-      {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
+      {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
       {visible.length > 0 && (
         <ul className="absolute z-20 mt-2 max-h-80 w-full overflow-auto rounded-xl border border-line bg-raised shadow-2xl">
           {visible.map((h) => (

@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Disclaimer from "@/components/Disclaimer";
 import Nav from "@/components/Nav";
+import TiltLayer from "@/components/TiltLayer";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", display: "swap" });
@@ -17,8 +18,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Nav />
+        <TiltLayer />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">{children}</main>
-        <footer className="border-t border-line">
+        <footer className="border-t border-line bg-white/60 backdrop-blur">
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <Disclaimer />
             <p className="mt-6 text-xs text-muted">

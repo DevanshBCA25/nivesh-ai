@@ -2,28 +2,25 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import AdvancedChart from "@/components/AdvancedChart";
 import GoldArea from "@/components/GoldArea";
 import NewsList from "@/components/NewsList";
 import RiskMeter from "@/components/RiskMeter";
 import StockWatchButton from "@/components/StockWatchButton";
-import { AiBox, Card, ErrorNote, Loading, Stat } from "@/components/ui";
-import { api, type StockReport } from "@/lib/api";
+import ReturnBars from "@/components/ReturnBars";
+import { AiBox, AiPending, Card, ErrorNote, Stat, StatSkeleton } from "@/components/ui";
+import { useApi, type StockReport } from "@/lib/api";
 import { inrShort, pct, tone } from "@/lib/format";
 
 export default function StockView() {
   const { symbol: rawSymbol } = useParams<{ symbol: string }>();
   const symbol = decodeURIComponent(rawSymbol);
-  const [data, setData] = useState<StockReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<StockReport>(`/stocks/${encodeURIComponent(symbol)}`).then(setData).catch((e) => setError(e.message));
-  }, [symbol]);
+  // Numbers first (fast), the AI explanation separately so it never holds the page back.
+  const { data, error } = useApi<StockReport>(`/stocks/${encodeURIComponent(symbol)}?explain=false`);
+  const { data: withAi } = useApi<StockReport>(data ? `/stocks/${encodeURIComponent(symbol)}` : null);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <Loading text="Building report… (first load can take up to a minute)" />;
+  if (!data) return <StatSkeleton title={symbol} />;
 
   const r = data.range_52w;
   return (
@@ -41,7 +38,7 @@ export default function StockView() {
         <Stat label="5-year (per year)" value={pct(data.returns["5y"])} valueClass={tone(data.returns["5y"])} />
         <Stat label="Beta (1y)" value={data.beta_1y?.toFixed(2) ?? "—"} hint="If the market moves 1%, this stock has moved about this many %" />
         <Stat label="Volatility (1y)" value={pct(data.volatility_1y)} hint="How much the price swings up and down in a typical year" />
-        <Stat label="Worst fall" value={pct(data.max_drawdown)} valueClass="text-rose-400" hint="Biggest drop from a peak to the lowest point after it" />
+        <Stat label="Worst fall" value={pct(data.max_drawdown)} valueClass="text-rose-600" hint="Biggest drop from a peak to the lowest point after it" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -51,9 +48,9 @@ export default function StockView() {
           {r ? (
             <>
               <div className="mt-5 flex justify-between text-xs text-muted"><span>₹{r.low.toFixed(0)}</span><span>₹{r.high.toFixed(0)}</span></div>
-              <div className="relative mt-1.5 h-2 rounded-full bg-white/10">
+              <div className="relative mt-1.5 h-2 rounded-full bg-slate-900/10">
                 <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-gold-dark to-gold-light" style={{ width: `${r.position * 100}%` }} />
-                <div className="absolute -top-1.5 h-5 w-5 rounded-full border-2 border-ink bg-cream" style={{ left: `calc(${r.position * 100}% - 10px)` }} />
+                <div className="absolute -top-1.5 h-5 w-5 rounded-full border-2 border-white bg-cream" style={{ left: `calc(${r.position * 100}% - 10px)` }} />
               </div>
               <p className="mt-4 text-sm text-muted">{r.from_high > -0.005 ? "Trading at its 52-week high." : `${pct(-r.from_high)} below its 52-week high.`}</p>
             </>
@@ -64,20 +61,26 @@ export default function StockView() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <div className="text-xs uppercase tracking-wider text-emerald-400">Strengths in the data</div>
+          <div className="text-xs uppercase tracking-wider text-emerald-600">Strengths in the data</div>
           <ul className="mt-3 space-y-2 text-sm text-cream/90">
-            {(data.positives.length ? data.positives : ["Nothing stands out."]).map((p) => <li key={p} className="flex gap-2"><span className="text-emerald-400">+</span>{p}</li>)}
+            {(data.positives.length ? data.positives : ["Nothing stands out."]).map((p) => <li key={p} className="flex gap-2"><span className="text-emerald-600">+</span>{p}</li>)}
           </ul>
         </Card>
         <Card>
-          <div className="text-xs uppercase tracking-wider text-amber-300">Points to watch</div>
+          <div className="text-xs uppercase tracking-wider text-amber-700">Points to watch</div>
           <ul className="mt-3 space-y-2 text-sm text-cream/90">
-            {(data.watch_points.length ? data.watch_points : ["Nothing stands out."]).map((p) => <li key={p} className="flex gap-2"><span className="text-amber-300">!</span>{p}</li>)}
+            {(data.watch_points.length ? data.watch_points : ["Nothing stands out."]).map((p) => <li key={p} className="flex gap-2"><span className="text-amber-700">!</span>{p}</li>)}
           </ul>
         </Card>
       </div>
 
-      {data.ai && <AiBox text={data.ai.text} />}
+      <ReturnBars rows={[
+        { label: "1 year", a: data.returns["1y"], b: data.nifty_1y },
+        { label: "3 years / yr", a: data.returns["3y"], b: null },
+        { label: "5 years / yr", a: data.returns["5y"], b: null },
+      ]} aName={data.symbol} bName="Nifty 50" title="Returns at a glance" />
+
+      {withAi?.ai ? <AiBox text={withAi.ai.text} /> : <AiPending />}
 
       <div>
         {data.daily && data.daily.length > 1 ? <AdvancedChart daily={data.daily} symbol={data.symbol} /> : <GoldArea data={data.chart} label="Price (adjusted)" />}

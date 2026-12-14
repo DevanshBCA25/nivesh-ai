@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FundPreview } from "@/components/Previews";
 import { RiskBadge } from "@/components/RiskMeter";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { api, type RiskLevel } from "@/lib/api";
@@ -35,7 +36,12 @@ export default function WatchlistPage() {
   }, [user]);
 
   if (loading) return <Loading />;
-  if (!user) return <p className="text-muted">Please <Link href="/login" className="text-gold-light underline">sign in</Link> to use your watchlist.</p>;
+  if (!user) return (
+    <div className="space-y-8">
+      <p className="text-muted">Please <Link href="/login" className="text-gold-light underline">sign in</Link> to use your watchlist.</p>
+      <FundPreview title="Popular funds to explore" />
+    </div>
+  );
 
   return (
     <div>
@@ -45,6 +51,9 @@ export default function WatchlistPage() {
       {items?.length === 0 && (
         <p className="text-muted">Your watchlist is empty. <Link href="/mf" className="text-gold-light underline">Find a fund</Link> and tap &quot;Add to watchlist&quot;.</p>
       )}
+      {items?.length === 0 && (
+        <div className="mt-8"><FundPreview title="Popular funds to explore" /></div>
+      )}
       {items && items.length > 0 && (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -53,7 +62,7 @@ export default function WatchlistPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((i) => (
-                <tr key={i.scheme_code} className="hover:bg-white/[0.02]">
+                <tr key={i.scheme_code} className="hover:bg-indigo-50/70">
                   <td className="p-4"><Link href={`/mf/${i.scheme_code}`} className="text-cream hover:text-gold-light">{i.scheme_name ?? i.scheme_code}</Link></td>
                   <td className="p-4 text-cream/90">{i.latest_nav !== null ? `₹${i.latest_nav.toFixed(2)}` : "—"}</td>
                   <td className={`p-4 ${tone(i.returns["1y"])}`}>{pct(i.returns["1y"])}</td>

@@ -3,7 +3,7 @@
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
 export default function Sparkline({ data, up }: { data: { d: string; v: number }[]; up: boolean }) {
-  const color = up ? "#34d399" : "#fb7185";
+  const color = up ? "#10b981" : "#f43f5e";
   const id = `sp-${up ? "up" : "down"}`;
   return (
     <ResponsiveContainer width="100%" height="100%">

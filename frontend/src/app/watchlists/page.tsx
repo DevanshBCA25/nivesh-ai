@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChangePill, price } from "@/components/QuoteTable";
 import { RiskBadge } from "@/components/RiskMeter";
+import { StockPreview } from "@/components/Previews";
 import StockSearch from "@/components/StockSearch";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { api, type Quote } from "@/lib/api";
@@ -94,14 +95,14 @@ export default function WatchlistsPage() {
         <StockSearch placeholder={`Add a stock to "${list.name}"…`} onPick={(h) => add(h.symbol)} />
         <div className="flex gap-2">
           <button onClick={() => setRenaming(list.id)} className="btn-ghost px-4 py-2 text-sm">Rename</button>
-          <button onClick={deleteList} className="rounded-xl border border-rose-400/40 px-4 py-2 text-sm text-rose-300 hover:bg-rose-400/10">{lists.length === 1 ? "Clear" : "Delete list"}</button>
+          <button onClick={deleteList} className="rounded-xl border border-rose-400/40 px-4 py-2 text-sm text-rose-600 hover:bg-rose-400/10">{lists.length === 1 ? "Clear" : "Delete list"}</button>
         </div>
       </div>
 
       {list.symbols.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">Stocks</div><div className="mt-1 font-display text-2xl text-cream">{list.symbols.length}</div></div>
-          <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">Up today</div><div className="mt-1 font-display text-2xl text-emerald-400">{up} <span className="text-base text-muted">/ {loaded.length}</span></div></div>
+          <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">Up today</div><div className="mt-1 font-display text-2xl text-emerald-600">{up} <span className="text-base text-muted">/ {loaded.length}</span></div></div>
           <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">Average move</div><div className={`mt-1 font-display text-2xl ${tone(avg)}`}>{avg === null ? "—" : `${avg > 0 ? "+" : ""}${(avg * 100).toFixed(2)}%`}</div></div>
         </div>
       )}
@@ -114,6 +115,7 @@ export default function WatchlistsPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             {SUGGEST.map((s) => <button key={s} onClick={() => add(s)} className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:border-gold/50 hover:text-gold-light">+ {s}</button>)}
           </div>
+          <div className="mt-6"><StockPreview symbols={SUGGEST.slice(0, 3)} title="Popular stocks people watch" /></div>
         </div>
       ) : (
         <div className="card overflow-x-auto">
@@ -127,7 +129,7 @@ export default function WatchlistsPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((q) => (
-                <tr key={q.symbol} className="hover:bg-white/[0.03]">
+                <tr key={q.symbol} className="hover:bg-indigo-50/70">
                   <td className="p-3">
                     <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="font-semibold text-gold-light hover:underline">{q.symbol}</Link>
                     <div className="max-w-[12rem] truncate text-xs text-muted">{q.error ? "Not found in NSE data" : q.name}</div>
@@ -139,7 +141,7 @@ export default function WatchlistsPage() {
                   <td className={`p-3 text-right tabular-nums ${tone(q.ret_1y)}`}>{pct(q.ret_1y)}</td>
                   <td className="p-3 text-right tabular-nums text-cream/90">{q.turnover ? inrShort(q.turnover) : "—"}</td>
                   <td className="p-3">{q.risk_level ? <RiskBadge level={q.risk_level} /> : <span className="text-muted">—</span>}</td>
-                  <td className="p-3"><button onClick={() => remove(q.symbol)} aria-label={`Remove ${q.symbol}`} className="text-muted hover:text-rose-400">✕</button></td>
+                  <td className="p-3"><button onClick={() => remove(q.symbol)} aria-label={`Remove ${q.symbol}`} className="text-muted hover:text-rose-600">✕</button></td>
                 </tr>
               ))}
             </tbody>

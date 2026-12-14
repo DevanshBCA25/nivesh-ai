@@ -56,9 +56,9 @@ export default function AdvancedChart({ daily, symbol }: { daily: DailyPoint[]; 
           ))}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {toggle(ma50, setMa50, "50-day avg", "#60a5fa")}
-          {toggle(ma200, setMa200, "200-day avg", "#f472b6")}
-          {toggle(nifty, setNifty, "vs Nifty 50", "#a78bfa")}
+          {toggle(ma50, setMa50, "50-day avg", "#0ea5e9")}
+          {toggle(ma200, setMa200, "200-day avg", "#ec4899")}
+          {toggle(nifty, setNifty, "vs Nifty 50", "#8b5cf6")}
           {toggle(volume, setVolume, "Volume", "#64748b")}
         </div>
       </div>
@@ -71,21 +71,21 @@ export default function AdvancedChart({ daily, symbol }: { daily: DailyPoint[]; 
           <ComposedChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="advFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f2c94c" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#f2c94c" stopOpacity={0} />
+                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="d" tickLine={false} axisLine={false} minTickGap={60} />
             <YAxis yAxisId="p" tickLine={false} axisLine={false} domain={["auto", "auto"]} width={56} />
             <YAxis yAxisId="v" hide domain={[0, (max: number) => max * 4]} />
-            <Tooltip labelStyle={{ color: "#b4bfcd" }} formatter={(v, name) => name === "Volume" ? [Number(v).toLocaleString("en-IN"), name] : [`₹${Number(v).toFixed(2)}`, name]} />
+            <Tooltip labelStyle={{ color: "#64748b" }} formatter={(v, name) => name === "Volume" ? [Number(v).toLocaleString("en-IN"), name] : [`₹${Number(v).toFixed(2)}`, name]} />
             <Legend />
             {volume && <Bar yAxisId="v" dataKey="vol" name="Volume" fill="#64748b" opacity={0.45} isAnimationActive={false} />}
-            <Area yAxisId="p" isAnimationActive={false} type="monotone" dataKey="v" name={symbol} stroke="#ffd66b" strokeWidth={2} fill="url(#advFill)" />
-            {ma50 && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="ma50" name="50-day avg" stroke="#60a5fa" strokeWidth={1.5} />}
-            {ma200 && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="ma200" name="200-day avg" stroke="#f472b6" strokeWidth={1.5} />}
-            {nifty && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="nifty" name="Nifty 50 (scaled)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 3" />}
+            <Area yAxisId="p" isAnimationActive={false} type="monotone" dataKey="v" name={symbol} stroke="#6366f1" strokeWidth={2} fill="url(#advFill)" />
+            {ma50 && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="ma50" name="50-day avg" stroke="#0ea5e9" strokeWidth={1.5} />}
+            {ma200 && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="ma200" name="200-day avg" stroke="#ec4899" strokeWidth={1.5} />}
+            {nifty && <Line yAxisId="p" isAnimationActive={false} dot={false} dataKey="nifty" name="Nifty 50 (scaled)" stroke="#8b5cf6" strokeWidth={1.5} strokeDasharray="4 3" />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>

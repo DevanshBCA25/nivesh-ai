@@ -1,15 +1,15 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, ErrorNote, PageHeader } from "@/components/ui";
 import { api, type SipResult } from "@/lib/api";
 import { inr, inrShort, pct } from "@/lib/format";
 
 const labels = { worst: "Weak case", average: "Average case", best: "Strong case" } as const;
-const colors = { worst: "text-rose-400", average: "text-gold-light", best: "text-emerald-400" } as const;
-const barColors = ["#fb7185", "#ffd66b", "#34d399"];
+const colors = { worst: "text-rose-600", average: "text-gold-light", best: "text-emerald-600" } as const;
+const barColors = ["#f43f5e", "#6366f1", "#10b981"];
 
 export default function SipCalculator() {
   const scheme = useSearchParams().get("scheme");
@@ -20,6 +20,12 @@ export default function SipCalculator() {
   const [res, setRes] = useState<SipResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Show a worked example straight away (₹5,000 a month for 10 years); the form recalculates on submit.
+  useEffect(() => {
+    const body = { monthly: 5000, years: 10, step_up: 0, scheme_code: scheme ? Number(scheme) : null, target: null };
+    api<SipResult>("/mf/sip", { method: "POST", body: JSON.stringify(body) }).then((r) => setRes((cur) => cur ?? r)).catch(() => {});
+  }, [scheme]);
 
   async function calc(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +73,7 @@ export default function SipCalculator() {
       {res && (
         <div className="mt-8 space-y-4">
           {res.scheme_name && <p className="text-sm text-muted">Fund: <span className="text-cream">{res.scheme_name}</span></p>}
-          {res.note && <p className="text-sm text-amber-300/90">{res.note}</p>}
+          {res.note && <p className="text-sm text-amber-700/90">{res.note}</p>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="card p-4"><div className="text-xs uppercase tracking-wider text-muted">You invest</div><div className="mt-2 font-display text-2xl text-cream">{inrShort(res.invested)}</div></div>
             {(["worst", "average", "best"] as const).map((k) => (
@@ -85,9 +91,9 @@ export default function SipCalculator() {
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="name" tickLine={false} axisLine={false} />
                 <YAxis tickFormatter={(v) => inrShort(Number(v))} tickLine={false} axisLine={false} width={80} />
-                <Tooltip formatter={(v) => inr(Number(v))} cursor={{ fill: "rgba(255,255,255,0.03)" }} itemStyle={{ color: "#e8cf8f" }} />
+                <Tooltip formatter={(v) => inr(Number(v))} cursor={{ fill: "rgba(99,102,241,0.06)" }} itemStyle={{ color: "#4338ca" }} />
                 <Bar dataKey="value" isAnimationActive={false} radius={[6, 6, 0, 0]}>
-                  {chart.map((_, i) => <Cell key={i} fill={i === 0 ? "#5b6470" : barColors[i - 1]} />)}
+                  {chart.map((_, i) => <Cell key={i} fill={i === 0 ? "#94a3b8" : barColors[i - 1]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

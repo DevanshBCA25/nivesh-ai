@@ -1,21 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import GoldArea from "@/components/GoldArea";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { api, type FxResult } from "@/lib/api";
+import { useApi, type FxResult } from "@/lib/api";
 import { signedPct, tone } from "@/lib/format";
 
 export default function CurrenciesPage() {
-  const [data, setData] = useState<FxResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error } = useApi<FxResult>("/markets/currencies");
   const [amount, setAmount] = useState("100");
   const [from, setFrom] = useState("USD");
   const [to, setTo] = useState("INR");
-
-  useEffect(() => {
-    api<FxResult>("/markets/currencies").then(setData).catch((e) => setError(e.message));
-  }, []);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <Loading text="Loading currency rates…" />;
@@ -54,7 +49,7 @@ export default function CurrenciesPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {data.rates.map((r) => (
-              <tr key={r.code} className="hover:bg-white/[0.03]">
+              <tr key={r.code} className="hover:bg-indigo-50/70">
                 <td className="p-3"><span className="font-semibold text-gold-light">{r.code}</span> <span className="text-muted">{r.name}</span></td>
                 <td className="p-3 text-right tabular-nums text-cream">₹{fmt(r.inr)}</td>
                 {(["change_1d", "change_1m", "change_1y"] as const).map((k) => <td key={k} className={`p-3 text-right tabular-nums ${tone(r[k])}`}>{signedPct(r[k], 2)}</td>)}

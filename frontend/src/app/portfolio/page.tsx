@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AllocationDonut from "@/components/AllocationDonut";
 import GoldArea from "@/components/GoldArea";
+import { EXAMPLE_FUNDS, EXAMPLE_STOCKS, type FundSummary } from "@/components/Previews";
 import RiskMeter from "@/components/RiskMeter";
 import StockSearch from "@/components/StockSearch";
 import { ErrorNote, Loading, PageHeader, Stat } from "@/components/ui";
-import { api, type PortfolioHolding, type PortfolioResult } from "@/lib/api";
+import { api, useApi, type PortfolioHolding, type PortfolioResult, type Quote } from "@/lib/api";
 import { inr, inrShort, pct, signedPct, tone } from "@/lib/format";
 
 const KEY = "nivesh.portfolio.v1";
@@ -48,7 +50,18 @@ export default function PortfolioPage() {
   const [price, setPrice] = useState("");
   const [result, setResult] = useState<{ key: string; data: PortfolioResult | null; error: string | null } | null>(null);
 
-  const holdingsKey = JSON.stringify(holdings.map(({ kind, ref, qty, avg_price }) => [kind, ref, qty, avg_price]));
+  // Until the user adds something, show an example portfolio (bought one year ago) so the page is never empty.
+  const demoQuotes = useApi<{ results: Quote[] }>(loaded && !holdings.length ? `/stocks/quotes?symbols=${EXAMPLE_STOCKS.join(",")}` : null).data;
+  const demoFunds = useApi<{ results: FundSummary[] }>(loaded && !holdings.length ? `/mf/summary?codes=${EXAMPLE_FUNDS.slice(0, 1).join(",")}` : null).data;
+  const demo: PortfolioHolding[] = [
+    ...(demoQuotes?.results ?? []).filter((q) => q.close && q.ret_1y !== null && q.ret_1y !== undefined)
+      .map((q, i) => ({ kind: "stock" as const, ref: q.symbol, qty: [10, 5, 8][i] ?? 5, avg_price: +(q.close! / (1 + q.ret_1y!)).toFixed(2), label: q.symbol })),
+    ...(demoFunds?.results ?? []).filter((f) => f.latest_nav && f.returns["1y"] !== null)
+      .map((f) => ({ kind: "mf" as const, ref: String(f.scheme_code), qty: 200, avg_price: +(f.latest_nav! / (1 + f.returns["1y"]!)).toFixed(2), label: f.scheme_name ?? "" })),
+  ];
+  const isDemo = loaded && !holdings.length;
+  const active = isDemo ? demo : holdings;
+  const holdingsKey = JSON.stringify(active.map(({ kind, ref, qty, avg_price }) => [kind, ref, qty, avg_price]));
 
   useEffect(() => {
     try {
@@ -62,20 +75,22 @@ export default function PortfolioPage() {
   useEffect(() => {
     if (!loaded) return;
     localStorage.setItem(KEY, JSON.stringify(holdings));
-    if (!holdings.length) return;
+    if (!active.length) return;
     let live = true;
     api<PortfolioResult>("/portfolio/value", {
       method: "POST",
-      body: JSON.stringify({ holdings: holdings.map(({ kind, ref, qty, avg_price }) => ({ kind, ref, qty, avg_price })) }),
+      body: JSON.stringify({ holdings: active.map(({ kind, ref, qty, avg_price }) => ({ kind, ref, qty, avg_price })) }),
     })
       .then((d) => { if (live) setResult({ key: holdingsKey, data: d, error: null }); })
       .catch((e) => { if (live) setResult((r) => ({ key: holdingsKey, data: r?.data ?? null, error: e.message })); });
     return () => { live = false; };
-  }, [holdings, loaded, holdingsKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdingsKey captures every change to the active list
+  }, [loaded, holdingsKey]);
 
-  const res = holdings.length ? result?.data ?? null : null;
-  const error = holdings.length ? result?.error ?? null : null;
-  const busy = holdings.length > 0 && result?.key !== holdingsKey;
+  const fresh = result?.key === holdingsKey;
+  const res = active.length && fresh ? result?.data ?? null : null;
+  const error = active.length && fresh ? result?.error ?? null : null;
+  const busy = active.length > 0 && !fresh;
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -103,7 +118,7 @@ export default function PortfolioPage() {
         {pick ? (
           <div className="flex items-center justify-between rounded-xl border border-gold/40 bg-gold/5 px-4 py-3">
             <span className="text-sm text-cream">{pick.label}</span>
-            <button type="button" onClick={() => setPick(null)} className="text-sm text-muted hover:text-rose-400">Change</button>
+            <button type="button" onClick={() => setPick(null)} className="text-sm text-muted hover:text-rose-600">Change</button>
           </div>
         ) : kind === "stock" ? (
           <StockSearch onPick={(h) => setPick({ ref: h.symbol, label: `${h.symbol}${h.name ? ` · ${h.name}` : ""}` })} />
@@ -117,11 +132,16 @@ export default function PortfolioPage() {
         </div>
       </form>
 
-      {!holdings.length && loaded && <p className="text-muted">No holdings yet. Add your first stock or fund above.</p>}
+      {isDemo && (
+        <p className="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-cream">
+          <span className="font-semibold">Example portfolio.</span> These holdings show how the tracker works, priced as if bought one year ago.
+          Add your first stock or fund above and the example disappears.
+        </p>
+      )}
       {error && <ErrorNote>{error}</ErrorNote>}
-      {busy && !res && <Loading text="Valuing your portfolio… (first load can take up to a minute)" />}
+      {busy && <Loading text="Valuing your portfolio… (first load can take up to a minute)" />}
 
-      {res && holdings.length > 0 && (
+      {res && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Current value" value={inrShort(res.totals.value)} />
@@ -140,10 +160,10 @@ export default function PortfolioPage() {
                   const idx = holdings.findIndex((h) => h.kind === r.kind && h.ref === r.ref);
                   const href = r.kind === "stock" ? `/stocks/${encodeURIComponent(r.ref)}` : `/mf/${r.ref}`;
                   return (
-                    <tr key={`${r.kind}-${r.ref}`} className="hover:bg-white/[0.02]">
+                    <tr key={`${r.kind}-${r.ref}`} className="hover:bg-indigo-50/70">
                       <td className="max-w-[16rem] truncate p-3"><Link href={href} className="text-cream hover:text-gold-light">{r.name}</Link>
                         <div className="text-xs text-muted">{r.kind === "mf" ? "Mutual fund" : "Stock"}</div></td>
-                      {r.error ? <td colSpan={7} className="p-3 text-rose-300">{r.error}</td> : (
+                      {r.error ? <td colSpan={7} className="p-3 text-rose-600">{r.error}</td> : (
                         <>
                           <td className="p-3 text-cream/90">{r.qty}</td>
                           <td className="p-3 text-cream/90">₹{r.avg_price?.toFixed(2)}</td>
@@ -154,7 +174,7 @@ export default function PortfolioPage() {
                           <td className="p-3 text-cream/90">{pct(r.weight, 0)}</td>
                         </>
                       )}
-                      <td className="p-3"><button onClick={() => idx >= 0 && remove(idx)} aria-label={`Remove ${r.name}`} className="text-muted hover:text-rose-400">✕</button></td>
+                      <td className="p-3">{!isDemo && <button onClick={() => idx >= 0 && remove(idx)} aria-label={`Remove ${r.name}`} className="text-muted hover:text-rose-600">✕</button>}</td>
                     </tr>
                   );
                 })}
@@ -162,11 +182,13 @@ export default function PortfolioPage() {
             </table>
           </div>
 
+          <AllocationDonut items={res.holdings.filter((h) => h.weight).map((h) => ({ name: h.kind === "stock" ? h.ref : h.name, value: h.weight ?? 0 }))} />
+
           <div className="grid gap-4 md:grid-cols-2">
             <RiskMeter level={res.risk.level} score={res.risk.score} note="whole portfolio" />
             <div className="grid grid-cols-3 gap-3">
               <Stat label="Volatility" value={pct(res.risk.volatility_1y)} hint="Yearly swing of the mix" />
-              <Stat label="Worst fall" value={pct(res.risk.max_drawdown_1y)} valueClass="text-rose-400" hint="Last 1 year" />
+              <Stat label="Worst fall" value={pct(res.risk.max_drawdown_1y)} valueClass="text-rose-600" hint="Last 1 year" />
               <Stat label="Beta" value={res.risk.beta_1y?.toFixed(2) ?? "—"} hint="Move vs Nifty 50" />
             </div>
           </div>

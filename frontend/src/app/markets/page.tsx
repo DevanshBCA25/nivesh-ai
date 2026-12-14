@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import QuoteTable, { ChangePill } from "@/components/QuoteTable";
+import AllocationDonut from "@/components/AllocationDonut";
+import SectorChart from "@/components/SectorChart";
 import Sparkline from "@/components/Sparkline";
-import { ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { api, type MarketOverview, type Quote } from "@/lib/api";
+import { ErrorNote, PageHeader, StatSkeleton } from "@/components/ui";
+import { useApi, type MarketOverview, type Quote } from "@/lib/api";
 import { signedPct, tone } from "@/lib/format";
 
 const TABS = [
@@ -16,16 +18,11 @@ const TABS = [
 ] as const;
 
 export default function MarketsPage() {
-  const [data, setData] = useState<MarketOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error } = useApi<MarketOverview>("/markets/overview");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("gainers");
 
-  useEffect(() => {
-    api<MarketOverview>("/markets/overview").then(setData).catch((e) => setError(e.message));
-  }, []);
-
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <Loading text="Loading markets… (first load can take up to a minute)" />;
+  if (!data) return <StatSkeleton title="Indian markets today" />;
 
   const b = data.breadth;
   const total = b.advances + b.declines + b.unchanged || 1;
@@ -40,10 +37,10 @@ export default function MarketsPage() {
         Closing levels for {data.as_of}. {data.note}
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-3">
         {data.indices.map((i) => {
           return (
-            <div key={i.name} className="card overflow-hidden p-4 sm:p-5">
+            <div key={i.name} className="card overflow-hidden p-4 sm:p-5" data-tilt>
               <div className="flex items-start justify-between gap-2">
                 <div className="text-sm text-muted">{i.name}</div>
                 <ChangePill pct={i.change_pct} />
@@ -57,16 +54,22 @@ export default function MarketsPage() {
         })}
       </div>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AllocationDonut title="Advances vs declines" center={`${b.advances + b.declines + b.unchanged} stocks`} colors={["#10b981", "#f43f5e", "#94a3b8"]}
+          items={[{ name: "Closed higher", value: b.advances }, { name: "Closed lower", value: b.declines }, { name: "Unchanged", value: b.unchanged }]} />
+        <SectorChart sectors={data.sectors} />
+      </div>
+
       <div className="card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="text-xs uppercase tracking-wider text-muted">Market breadth</div>
           <div className="text-sm text-muted">
-            <span className="text-emerald-400">{b.advances} up</span> · <span className="text-rose-400">{b.declines} down</span> · {b.unchanged} unchanged
+            <span className="text-emerald-600">{b.advances} up</span> · <span className="text-rose-600">{b.declines} down</span> · {b.unchanged} unchanged
           </div>
         </div>
-        <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-white/10">
+        <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-900/10">
           <div className="bg-emerald-400" style={{ width: `${(b.advances / total) * 100}%` }} />
-          <div className="bg-white/30" style={{ width: `${(b.unchanged / total) * 100}%` }} />
+          <div className="bg-slate-400/60" style={{ width: `${(b.unchanged / total) * 100}%` }} />
           <div className="bg-rose-400" style={{ width: `${(b.declines / total) * 100}%` }} />
         </div>
         <p className="mt-2 text-xs text-muted">How many NSE stocks closed higher vs lower than the day before.</p>
@@ -96,7 +99,7 @@ export default function MarketsPage() {
                 return (
                   <li key={s.name} className="grid grid-cols-[1fr_5rem_3.5rem] items-center gap-2 text-sm">
                     <span className="truncate text-cream/90">{s.name.replace(/^Nifty /, "").replace(" Index", "")}</span>
-                    <span className="flex h-2 justify-start overflow-hidden rounded-full bg-white/10">
+                    <span className="flex h-2 justify-start overflow-hidden rounded-full bg-slate-900/10">
                       <span className={v >= 0 ? "bg-emerald-400" : "bg-rose-400"} style={{ width: `${(Math.abs(v) / maxSector) * 100}%` }} />
                     </span>
                     <span className={`text-right text-xs tabular-nums ${tone(v)}`}>{signedPct(v, 2)}</span>

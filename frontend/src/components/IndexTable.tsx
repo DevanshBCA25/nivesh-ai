@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ErrorNote, Loading } from "@/components/ui";
-import { api, type IndicesResult, type PeriodKey } from "@/lib/api";
+import { useApi, type IndicesResult, type PeriodKey } from "@/lib/api";
 import { signedPct, tone } from "@/lib/format";
 
 const PERIODS: { key: PeriodKey; label: string }[] = [
@@ -11,14 +11,9 @@ const PERIODS: { key: PeriodKey; label: string }[] = [
 ];
 
 export default function IndexTable({ group, search = false, decimals = 2 }: { group: "all" | "broad" | "sectors" | "bonds"; search?: boolean; decimals?: number }) {
-  const [data, setData] = useState<IndicesResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error } = useApi<IndicesResult>(`/markets/indices?group=${group}`);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: PeriodKey | "name"; asc: boolean }>({ key: group === "sectors" ? "1d" : "name", asc: group !== "sectors" });
-
-  useEffect(() => {
-    api<IndicesResult>(`/markets/indices?group=${group}`).then(setData).catch((e) => setError(e.message));
-  }, [group]);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <Loading text="Loading indices…" />;
@@ -53,7 +48,7 @@ export default function IndexTable({ group, search = false, decimals = 2 }: { gr
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.name} className="hover:bg-white/[0.03]">
+              <tr key={r.name} className="hover:bg-indigo-50/70">
                 <td className="p-3 text-cream">{r.name}</td>
                 <td className="p-3 text-right tabular-nums text-cream/90">{r.close.toLocaleString("en-IN", { maximumFractionDigits: decimals })}</td>
                 {PERIODS.map((p) => <td key={p.key} className={`p-3 text-right tabular-nums ${tone(r.returns[p.key])}`}>{signedPct(r.returns[p.key])}</td>)}

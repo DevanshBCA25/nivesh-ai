@@ -2,33 +2,26 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RiskBadge } from "@/components/RiskMeter";
 import StockSearch from "@/components/StockSearch";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { api, type CompareResult } from "@/lib/api";
+import { useApi, type CompareResult } from "@/lib/api";
 import { pct } from "@/lib/format";
 
-const COLORS = ["#ffd66b", "#60a5fa", "#34d399", "#f472b6", "#a78bfa"];
+const COLORS = ["#6366f1", "#f59e0b", "#10b981", "#ec4899", "#0ea5e9"];
+const EXAMPLE = ["RELIANCE", "TCS", "HDFCBANK"];
 
 export default function CompareView() {
-  const initial = (useSearchParams().get("symbols") ?? "").split(",").filter(Boolean).slice(0, 5);
+  const asked = (useSearchParams().get("symbols") ?? "").split(",").filter(Boolean).slice(0, 5);
+  // With fewer than two stocks in the link, open with an example so the page is never empty.
+  const initial = asked.length >= 2 ? asked : [...new Set([...asked, ...EXAMPLE])].slice(0, 3);
   const [symbols, setSymbols] = useState<string[]>(initial);
   const [years, setYears] = useState(1);
-  const [data, setData] = useState<CompareResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error } = useApi<CompareResult>(symbols.length >= 2 ? `/stocks/compare?symbols=${encodeURIComponent(symbols.join(","))}&years=${years}` : null);
 
-  useEffect(() => {
-    if (symbols.length < 2) return;
-    let live = true;
-    api<CompareResult>(`/stocks/compare?symbols=${encodeURIComponent(symbols.join(","))}&years=${years}`)
-      .then((d) => { if (live) { setData(d); setError(null); } })
-      .catch((e) => { if (live) setError(e.message); });
-    return () => { live = false; };
-  }, [symbols, years]);
-
-  const shown = symbols.length >= 2 ? data : null;
+  const shown = symbols.length >= 2 ? data ?? null : null;
   const rows: { label: string; get: (s: CompareResult["stocks"][number]) => string; hint: string }[] = [
     { label: "1-year return", get: (s) => pct(s.returns["1y"]), hint: "Last 12 months" },
     { label: "3-year (per year)", get: (s) => pct(s.returns["3y"]), hint: "Average per year" },
@@ -48,9 +41,9 @@ export default function CompareView() {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {symbols.map((s, i) => (
-          <span key={s} className="flex items-center gap-2 rounded-full border bg-white/[0.03] px-3 py-1 text-sm text-cream" style={{ borderColor: COLORS[i] }}>
+          <span key={s} className="flex items-center gap-2 rounded-full border bg-white shadow-sm px-3 py-1 text-sm text-cream" style={{ borderColor: COLORS[i] }}>
             <span className="h-2 w-2 rounded-full" style={{ background: COLORS[i] }} />{s}
-            <button aria-label={`Remove ${s}`} onClick={() => setSymbols(symbols.filter((x) => x !== s))} className="text-muted hover:text-rose-400">×</button>
+            <button aria-label={`Remove ${s}`} onClick={() => setSymbols(symbols.filter((x) => x !== s))} className="text-muted hover:text-rose-600">×</button>
           </span>
         ))}
       </div>
@@ -94,7 +87,7 @@ export default function CompareView() {
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="d" tickLine={false} axisLine={false} minTickGap={60} />
                 <YAxis tickLine={false} axisLine={false} domain={["auto", "auto"]} width={45} />
-                <Tooltip labelStyle={{ color: "#b4bfcd" }} />
+                <Tooltip labelStyle={{ color: "#64748b" }} />
                 <Legend />
                 {shown.stocks.map((s, i) => (
                   <Line key={s.symbol} isAnimationActive={false} type="monotone" dataKey={s.symbol} stroke={COLORS[i]} dot={false} strokeWidth={2} />

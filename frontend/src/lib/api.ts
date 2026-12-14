@@ -1,7 +1,46 @@
+import { useEffect, useState } from "react";
+
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+/** GET paths that are safe to serve from the shared CDN cache (same answer for every visitor). */
+const PROXY_PREFIXES = ["/markets/", "/stocks/", "/mf/", "/news", "/screener", "/quiz/questions"];
+const CLIENT_TTL_MS = 20 * 60 * 1000; // market data changes once a day
+const STORE_KEY = "nivesh.apicache.v1:";
+
+type Entry = { t: number; v: unknown };
+const memory = new Map<string, Entry>();
+const inflight = new Map<string, Promise<unknown>>();
+
+function viaProxy(path: string): boolean {
+  return typeof window !== "undefined" && PROXY_PREFIXES.some((p) => path.startsWith(p));
+}
+
+function readStore(path: string): Entry | undefined {
+  try {
+    const raw = typeof window !== "undefined" ? window.sessionStorage.getItem(STORE_KEY + path) : null;
+    return raw ? (JSON.parse(raw) as Entry) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeStore(path: string, e: Entry) {
+  try {
+    window.sessionStorage.setItem(STORE_KEY + path, JSON.stringify(e));
+  } catch {
+    /* storage full or blocked: memory cache still works */
+  }
+}
+
+/** Cached copy already in memory (used for the first render, so revisits show data instantly). */
+export function peek<T>(path: string): T | undefined {
+  const e = memory.get(path);
+  return e && Date.now() - e.t < CLIENT_TTL_MS ? (e.v as T) : undefined;
+}
+
+async function rawFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = !init?.method && viaProxy(path) ? `/api/x${path}` : `${BASE}${path}`;
+  const res = await fetch(url, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
@@ -14,6 +53,57 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msg);
   }
   return res.json() as Promise<T>;
+}
+
+/** Calls the API. GET answers are kept for 20 minutes in memory and in this browser tab, so moving
+ *  between pages never asks the server for the same data twice. POSTs are never cached. */
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (init?.method && init.method !== "GET") return rawFetch<T>(path, init);
+  const hit = peek<T>(path);
+  if (hit !== undefined) return hit;
+  const stored = readStore(path);
+  if (stored && Date.now() - stored.t < CLIENT_TTL_MS) {
+    memory.set(path, stored);
+    return stored.v as T;
+  }
+  const running = inflight.get(path);
+  if (running) return running as Promise<T>;
+  const p = rawFetch<T>(path, init)
+    .then((v) => {
+      const e = { t: Date.now(), v };
+      memory.set(path, e);
+      if (memory.size > 300) memory.delete(memory.keys().next().value as string);
+      writeStore(path, e);
+      return v;
+    })
+    .finally(() => inflight.delete(path));
+  inflight.set(path, p);
+  return p;
+}
+
+/** Loads data in the background so the next page opens instantly. */
+export function prefetch(paths: string[]) {
+  for (const p of paths) api(p).catch(() => {});
+}
+
+/** React hook around `api` that shows cached data on the very first render. Pass null to skip. */
+export function useApi<T>(path: string | null): { data: T | undefined; error: string | null; loading: boolean } {
+  const [state, setState] = useState<{ path: string | null; data?: T; error?: string }>(() => ({
+    path,
+    data: path ? peek<T>(path) : undefined,
+  }));
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    api<T>(path)
+      .then((d) => live && setState({ path, data: d }))
+      .catch((e: Error) => live && setState({ path, error: e.message }));
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  const cur = state.path === path ? state : { path, data: path ? peek<T>(path) : undefined, error: undefined };
+  return { data: cur.data, error: cur.error ?? null, loading: !!path && cur.data === undefined && !cur.error };
 }
 
 export type RiskLevel = "Low" | "Medium" | "High" | "Unknown";

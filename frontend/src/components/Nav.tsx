@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import AuthButton from "./AuthButton";
+import { warmFor } from "@/lib/prefetch";
 import WarmUp from "./WarmUp";
 
 type Item = { href: string; label: string; hint?: string };
@@ -54,10 +55,10 @@ export default function Nav() {
   return (
     <>
       <WarmUp />
-      <header className="sticky top-0 z-30 border-b border-line bg-ink/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/75 shadow-[0_1px_0_rgb(15_23_42/0.04),0_8px_30px_-20px_rgb(79_70_229/0.35)] backdrop-blur-xl">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap" onClick={() => setOpen(false)}>
-            <span className="grid h-8 w-8 place-items-center rounded-lg border border-gold/50 bg-gradient-to-br from-gold-light/20 to-gold-dark/10 font-display text-base text-gold-light">N</span>
+            <span className="logo-cube grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-amber-400 font-display text-base text-white">N</span>
             <span className="font-display text-xl text-cream">Nivesh <span className="gold-text">AI</span></span>
           </Link>
 
@@ -68,9 +69,9 @@ export default function Nav() {
                   {m.label}<span className="text-[10px] opacity-60">▾</span>
                 </button>
                 <div className="invisible absolute left-0 top-full w-72 pt-2 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                  <div className="rounded-xl border border-line bg-raised p-2 shadow-2xl">
+                  <div className="menu-pop rounded-2xl border border-line bg-white/95 p-2 shadow-2xl shadow-indigo-500/10 backdrop-blur-xl">
                     {m.items.map((i) => (
-                      <Link key={i.href} href={i.href} className="block rounded-lg px-3 py-2 hover:bg-gold/10">
+                      <Link key={i.href} href={i.href} onMouseEnter={() => warmFor(i.href)} onFocus={() => warmFor(i.href)} className="block rounded-lg px-3 py-2 transition hover:bg-gold/10">
                         <div className="text-cream">{i.label}</div>
                         {i.hint && <div className="text-xs text-muted">{i.hint}</div>}
                       </Link>
@@ -79,7 +80,7 @@ export default function Nav() {
                 </div>
               </div>
             ))}
-            <Link href="/watchlists" className="rounded-lg px-3 py-2 text-cream/85 hover:text-gold-light">Watchlists</Link>
+            <Link href="/watchlists" onMouseEnter={() => warmFor("/watchlists")} className="rounded-lg px-3 py-2 text-cream/85 hover:text-gold-light">Watchlists</Link>
             <div className="ml-2"><AuthButton /></div>
           </div>
 

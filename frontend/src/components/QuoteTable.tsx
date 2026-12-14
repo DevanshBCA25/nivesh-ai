@@ -7,7 +7,7 @@ export const price = (x: number | null | undefined) =>
   x === null || x === undefined ? "—" : `₹${x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function ChangePill({ pct }: { pct: number | null | undefined }) {
-  const cls = pct === null || pct === undefined ? "bg-white/5 text-muted" : pct > 0 ? "bg-emerald-400/15 text-emerald-300" : pct < 0 ? "bg-rose-400/15 text-rose-300" : "bg-white/5 text-cream";
+  const cls = pct === null || pct === undefined ? "bg-slate-900/5 text-muted" : pct > 0 ? "bg-emerald-500/15 text-emerald-600" : pct < 0 ? "bg-rose-500/15 text-rose-600" : "bg-slate-900/5 text-cream";
   return <span className={`inline-block min-w-[4.5rem] rounded-md px-2 py-0.5 text-right text-xs font-semibold tabular-nums ${cls}`}>{signedPct(pct, 2)}</span>;
 }
 
@@ -23,7 +23,7 @@ export default function QuoteTable({ rows, extra }: { rows: Quote[]; extra?: (q:
       </thead>
       <tbody className="divide-y divide-line">
         {rows.map((q) => (
-          <tr key={q.symbol} className="hover:bg-white/[0.03]">
+          <tr key={q.symbol} className="hover:bg-indigo-50/70">
             <td className="p-3">
               <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="font-semibold text-gold-light hover:underline">{q.symbol}</Link>
               <div className="max-w-[11rem] truncate text-xs text-muted">{q.name}</div>

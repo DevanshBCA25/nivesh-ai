@@ -1,5 +1,7 @@
 import Link from "next/link";
+import HeroStage from "@/components/HeroStage";
 import NewsList from "@/components/NewsList";
+import { FundPreview, StockPreview } from "@/components/Previews";
 
 const tools = [
   { href: "/markets", tag: "Markets", title: "Market overview", body: "Nifty index moves, sectors, top gainers and losers, most active stocks and market breadth for the day." },
@@ -15,7 +17,8 @@ const tools = [
 export default function Home() {
   return (
     <div className="space-y-20">
-      <section className="pt-6 sm:pt-12">
+      <section className="grid items-center gap-12 pt-6 sm:pt-12 lg:grid-cols-[1.15fr_1fr]">
+       <div className="stagger">
         <div className="eyebrow">Research, not recommendations</div>
         <h1 className="mt-4 max-w-3xl font-display text-4xl leading-tight text-cream sm:text-6xl">
           Understand your money with <span className="gold-text">clarity</span>.
@@ -28,20 +31,31 @@ export default function Home() {
           <Link href="/quiz" className="btn-gold px-6 py-3">Take the risk quiz</Link>
           <Link href="/markets" className="btn-ghost px-6 py-3">See today&apos;s markets</Link>
         </div>
-        <dl className="mt-12 grid max-w-3xl grid-cols-3 gap-6 border-t border-line pt-6">
+        <dl className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-line pt-6">
           {[["Official data", "AMFI & NSE"], ["Free forever", "No paywall"], ["Plain English", "AI explanations"]].map(([a, b]) => (
             <div key={a}><dt className="font-display text-lg text-gold-light sm:text-xl">{a}</dt><dd className="mt-1 text-xs text-muted sm:text-sm">{b}</dd></div>
           ))}
         </dl>
+       </div>
+       <HeroStage />
+      </section>
+
+      <section className="space-y-10">
+        <div>
+          <div className="eyebrow">Today at a glance</div>
+          <h2 className="mt-2 font-display text-3xl text-cream">Real numbers, ready to explore</h2>
+        </div>
+        <StockPreview title="Stocks" />
+        <FundPreview title="Mutual funds" />
       </section>
 
       <section>
         <div className="eyebrow">Tools</div>
         <h2 className="mt-2 font-display text-3xl text-cream">Everything in one place</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tools.map((t) => (
-            <Link key={t.href} href={t.href} className="card group p-6 transition hover:-translate-y-0.5 hover:border-gold/40">
-              <div className="text-xs uppercase tracking-wider text-gold">{t.tag}</div>
+            <Link key={t.href} href={t.href} className="card group p-6" data-tilt>
+              <div className="inline-block rounded-full bg-gradient-to-r from-indigo-500/10 to-fuchsia-500/10 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gold-light">{t.tag}</div>
               <h3 className="mt-2 font-display text-xl text-cream">{t.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{t.body}</p>
               <span className="mt-4 inline-block text-sm text-gold-light opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100">Open →</span>

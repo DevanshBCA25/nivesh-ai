@@ -36,7 +36,7 @@ export default function LoginPage() {
           <form onSubmit={send} className="space-y-3">
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input" />
             <button disabled={busy} className="btn-gold w-full px-4 py-3">{busy ? "Sending…" : "Send sign-in link"}</button>
-            {error && <p className="text-sm text-rose-300">{error}</p>}
+            {error && <p className="text-sm text-rose-600">{error}</p>}
           </form>
         )}
       </div>

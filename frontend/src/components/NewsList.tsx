@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type NewsResult } from "@/lib/api";
+import { useApi, type NewsResult } from "@/lib/api";
 import { AiBox, Loading } from "./ui";
 
 function ago(iso: string | null, now: number) {
@@ -13,16 +13,14 @@ function ago(iso: string | null, now: number) {
 }
 
 export default function NewsList({ symbol, category, limit = 12 }: { symbol?: string; category?: string; limit?: number }) {
-  const [data, setData] = useState<NewsResult | null>(null);
-  const [failed, setFailed] = useState(false);
+  const qs = symbol ? `?symbol=${encodeURIComponent(symbol)}` : category ? `?category=${encodeURIComponent(category)}` : "";
+  const { data, error } = useApi<NewsResult>(`/news${qs}`);
+  const failed = !!error;
   const [now, setNow] = useState(0);
-
   useEffect(() => {
-    const qs = symbol ? `?symbol=${encodeURIComponent(symbol)}` : category ? `?category=${encodeURIComponent(category)}` : "";
-    api<NewsResult>(`/news${qs}`)
-      .then((d) => { setData(d); setNow(Date.now()); })
-      .catch(() => setFailed(true));
-  }, [symbol, category]);
+    const t = setTimeout(() => setNow(Date.now()), 0);
+    return () => clearTimeout(t);
+  }, [data]);
 
   if (failed) return <p className="text-sm text-muted">News is not available right now.</p>;
   if (!data) return <Loading text="Loading headlines…" />;
@@ -34,7 +32,7 @@ export default function NewsList({ symbol, category, limit = 12 }: { symbol?: st
       <ul className="card divide-y divide-line">
         {data.items.slice(0, limit).map((n) => (
           <li key={n.url}>
-            <a href={n.url} target="_blank" rel="noopener noreferrer nofollow" className="group flex gap-4 p-4 hover:bg-white/[0.02]">
+            <a href={n.url} target="_blank" rel="noopener noreferrer nofollow" className="group flex gap-4 p-4 hover:bg-indigo-50/70">
               <div className="min-w-0 flex-1">
                 <div className="text-sm leading-snug text-cream group-hover:text-gold-light">{n.title}</div>
                 <div className="mt-1 text-xs text-muted">{n.source}{n.published_at ? ` · ${ago(n.published_at, now)}` : ""}</div>

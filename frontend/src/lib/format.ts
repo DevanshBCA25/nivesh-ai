@@ -15,7 +15,7 @@ export function inrShort(x: number) {
 }
 
 export const tone = (x: number | null | undefined) =>
-  x === null || x === undefined ? "text-cream" : x > 0 ? "text-emerald-400" : x < 0 ? "text-rose-400" : "text-cream";
+  x === null || x === undefined ? "text-cream" : x > 0 ? "text-emerald-600" : x < 0 ? "text-rose-600" : "text-cream";
 
 export function timeAgo(iso: string | null) {
   if (!iso) return "";

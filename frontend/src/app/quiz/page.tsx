@@ -70,7 +70,7 @@ export default function QuizPage() {
         </PageHeader>
         <div className="card p-6">
           <p className="leading-relaxed text-cream/90">{result.summary}</p>
-          {result.notes.map((n) => <p key={n} className="mt-3 text-sm text-amber-300/90">{n}</p>)}
+          {result.notes.map((n) => <p key={n} className="mt-3 text-sm text-amber-700/90">{n}</p>)}
         </div>
         <div className="card mt-4 p-6">
           <h2 className="font-display text-lg text-cream">A typical mix for this profile <span className="text-sm text-muted">(illustration only)</span></h2>
@@ -88,8 +88,8 @@ export default function QuizPage() {
             Every fund and stock page shows its risk level so you can compare.
           </p>
         </div>
-        {saved === "yes" && <p className="mt-3 text-sm text-emerald-400">Saved to your account.</p>}
-        {saved === "no" && <p className="mt-3 text-sm text-rose-400">Could not save to your account.</p>}
+        {saved === "yes" && <p className="mt-3 text-sm text-emerald-600">Saved to your account.</p>}
+        {saved === "no" && <p className="mt-3 text-sm text-rose-600">Could not save to your account.</p>}
         {enabled && !user && <p className="mt-3 text-sm text-muted"><Link href="/login" className="text-gold-light underline">Sign in</Link> to keep this result.</p>}
         <p className="mt-4 text-xs text-muted">{result.disclaimer}</p>
         <div className="mt-6 flex gap-3">
@@ -108,14 +108,14 @@ export default function QuizPage() {
         <span>Question {step + 1} of {questions.length}</span>
         <span>{Math.round((step / questions.length) * 100)}%</span>
       </div>
-      <div className="mt-2 h-1 w-full rounded-full bg-white/5">
+      <div className="mt-2 h-1 w-full rounded-full bg-slate-900/5">
         <div className="h-1 rounded-full bg-gradient-to-r from-gold-dark to-gold-light transition-all" style={{ width: `${(step / questions.length) * 100}%` }} />
       </div>
       <h2 className="mt-8 font-display text-2xl text-cream">{q.text}</h2>
       <div className="mt-6 grid gap-3">
         {q.options.map((o, i) => (
           <button key={o.label} disabled={busy} onClick={() => choose(i)}
-            className={`card p-4 text-left text-cream/90 transition hover:border-gold/50 hover:bg-white/[0.04] ${answers[q.id] === i ? "border-gold/60" : ""}`}>
+            className={`card p-4 text-left text-cream/90 transition hover:border-gold/50 hover:bg-indigo-50/70 ${answers[q.id] === i ? "border-gold/60" : ""}`}>
             {o.label}
           </button>
         ))}

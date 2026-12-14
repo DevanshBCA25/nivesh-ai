@@ -53,11 +53,11 @@ function Emi() {
     <>
       <div className="mb-4 flex flex-wrap gap-2">{presets.map(([n, a, b, c]) => <button key={n} onClick={() => { setP(a); setR(b); setY(c); }} className="btn-ghost px-3 py-1 text-xs">{n} loan example</button>)}</div>
       <div className="grid gap-4 sm:grid-cols-3"><Field label="Loan amount" value={p} set={setP} suffix="₹" /><Field label="Interest rate" value={r} set={setR} suffix="% / yr" /><Field label="Tenure" value={y} set={setY} suffix="years" /></div>
-      <Out items={[["Monthly EMI", inr(res.emi), "gold-text"], ["Total interest", inrShort(res.interest), "text-rose-300"], ["Total paid", inrShort(res.total)]]}
+      <Out items={[["Monthly EMI", inr(res.emi), "gold-text"], ["Total interest", inrShort(res.interest), "text-rose-600"], ["Total paid", inrShort(res.total)]]}
         note={`Interest is ${((res.interest / p) * 100).toFixed(0)}% of the loan amount. Prepaying early in the loan saves the most interest.`} />
       <details className="card mt-4 p-4"><summary className="cursor-pointer text-sm text-gold-light">Year-by-year schedule</summary>
         <table className="mt-3 w-full text-sm"><thead className="text-left text-xs uppercase text-muted"><tr><th className="py-1">Year</th><th className="text-right">Principal</th><th className="text-right">Interest</th><th className="text-right">Balance</th></tr></thead>
-          <tbody>{res.schedule.map((s) => <tr key={s.year} className="border-t border-line"><td className="py-1.5 text-cream/90">{s.year}</td><td className="text-right text-cream/90">{inr(s.principal)}</td><td className="text-right text-rose-300">{inr(s.interest)}</td><td className="text-right text-cream/90">{inr(s.balance)}</td></tr>)}</tbody></table>
+          <tbody>{res.schedule.map((s) => <tr key={s.year} className="border-t border-line"><td className="py-1.5 text-cream/90">{s.year}</td><td className="text-right text-cream/90">{inr(s.principal)}</td><td className="text-right text-rose-600">{inr(s.interest)}</td><td className="text-right text-cream/90">{inr(s.balance)}</td></tr>)}</tbody></table>
       </details>
     </>
   );
@@ -67,28 +67,28 @@ function Lumpsum() {
   const [p, setP] = useState(100000), [r, setR] = useState(11), [y, setY] = useState(10);
   const res = C.lumpsum(p, r, y);
   return (<><div className="grid gap-4 sm:grid-cols-3"><Field label="Amount invested" value={p} set={setP} suffix="₹" /><Field label="Expected return" value={r} set={setR} suffix="% / yr" /><Field label="Years" value={y} set={setY} /></div>
-    <Out items={[["Invested", inrShort(p)], ["Estimated value", inrShort(res.value), "gold-text"], ["Gain", inrShort(res.gain), "text-emerald-400"]]} note="Uses a fixed yearly return. Real market returns go up and down; this is an estimate, not a promise." /></>);
+    <Out items={[["Invested", inrShort(p)], ["Estimated value", inrShort(res.value), "gold-text"], ["Gain", inrShort(res.gain), "text-emerald-600"]]} note="Uses a fixed yearly return. Real market returns go up and down; this is an estimate, not a promise." /></>);
 }
 
 function Fd() {
   const [p, setP] = useState(100000), [r, setR] = useState(7), [y, setY] = useState(3);
   const res = C.fd(p, r, y, 4);
   return (<><div className="grid gap-4 sm:grid-cols-3"><Field label="Deposit" value={p} set={setP} suffix="₹" /><Field label="Interest rate" value={r} set={setR} suffix="% / yr" /><Field label="Years" value={y} set={setY} /></div>
-    <Out items={[["Deposit", inrShort(p)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-400"]]} note="Compounded every quarter, as most Indian banks do. FD interest is taxed at your income-tax slab rate." /></>);
+    <Out items={[["Deposit", inrShort(p)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-600"]]} note="Compounded every quarter, as most Indian banks do. FD interest is taxed at your income-tax slab rate." /></>);
 }
 
 function Rd() {
   const [m, setM] = useState(5000), [r, setR] = useState(7), [n, setN] = useState(24);
   const res = C.rd(m, r, n);
   return (<><div className="grid gap-4 sm:grid-cols-3"><Field label="Monthly deposit" value={m} set={setM} suffix="₹" /><Field label="Interest rate" value={r} set={setR} suffix="% / yr" /><Field label="Months" value={n} set={setN} step="1" /></div>
-    <Out items={[["You deposit", inrShort(res.invested)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-400"]]} note="Standard bank method: monthly instalments, interest compounded quarterly." /></>);
+    <Out items={[["You deposit", inrShort(res.invested)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-600"]]} note="Standard bank method: monthly instalments, interest compounded quarterly." /></>);
 }
 
 function Ppf() {
   const [a, setA] = useState(150000), [r, setR] = useState(7.1), [y, setY] = useState(15);
   const res = C.ppf(Math.min(a, 150000), r, y);
   return (<><div className="grid gap-4 sm:grid-cols-3"><Field label="Yearly deposit (max ₹1.5 lakh)" value={a} set={setA} suffix="₹" /><Field label="Interest rate" value={r} set={setR} suffix="% / yr" /><Field label="Years (15 + 5-year extensions)" value={y} set={setY} step="1" /></div>
-    <Out items={[["You deposit", inrShort(res.invested)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-400"]]} note="Government sets the PPF rate every quarter; check the current rate. Deposits made before the 5th of the month earn that month's interest. Interest and maturity are tax-free." /></>);
+    <Out items={[["You deposit", inrShort(res.invested)], ["Maturity value", inrShort(res.value), "gold-text"], ["Interest earned", inrShort(res.interest), "text-emerald-600"]]} note="Government sets the PPF rate every quarter; check the current rate. Deposits made before the 5th of the month earn that month's interest. Interest and maturity are tax-free." /></>);
 }
 
 function Retirement() {
@@ -100,7 +100,7 @@ function Retirement() {
     <Field label="Monthly expenses today" value={o.monthlyExpense} set={set("monthlyExpense")} suffix="₹" /><Field label="Inflation" value={o.inflationPct} set={set("inflationPct")} suffix="%" />
     <Field label="Return before retiring" value={o.preReturnPct} set={set("preReturnPct")} suffix="%" /><Field label="Return after retiring" value={o.postReturnPct} set={set("postReturnPct")} suffix="%" /><Field label="Savings you already have" value={o.existing} set={set("existing")} suffix="₹" />
   </div>
-    <Out items={[["Corpus needed at retirement", inrShort(res.corpus), "gold-text"], ["Yearly expenses in year one", inrShort(res.firstYearExpense)], ["Monthly SIP to close the gap", inr(res.monthlySip), "text-emerald-400"]]}
+    <Out items={[["Corpus needed at retirement", inrShort(res.corpus), "gold-text"], ["Yearly expenses in year one", inrShort(res.firstYearExpense)], ["Monthly SIP to close the gap", inr(res.monthlySip), "text-emerald-600"]]}
       note={`Your current savings could grow to about ${inrShort(res.existingGrown)}. Assumes expenses rise with inflation every year. Rough planning estimate only.`} /></>);
 }
 
@@ -116,7 +116,7 @@ function Inflation() {
   const [c, setC] = useState(100000), [r, setR] = useState(6), [y, setY] = useState(10);
   const res = C.inflation(c, r, y);
   return (<><div className="grid gap-4 sm:grid-cols-3"><Field label="Amount today" value={c} set={setC} suffix="₹" /><Field label="Inflation" value={r} set={setR} suffix="% / yr" /><Field label="Years" value={y} set={setY} /></div>
-    <Out items={[["Same things will cost", inrShort(res.future), "text-rose-300"], ["Today's money will be worth", inrShort(res.todayValueOfAmount), "gold-text"], ["Price rise", `${((res.future / c - 1) * 100).toFixed(0)}%`]]} note="India's retail inflation has often been 4–7% a year; education and health costs usually rise faster." /></>);
+    <Out items={[["Same things will cost", inrShort(res.future), "text-rose-600"], ["Today's money will be worth", inrShort(res.todayValueOfAmount), "gold-text"], ["Price rise", `${((res.future / c - 1) * 100).toFixed(0)}%`]]} note="India's retail inflation has often been 4–7% a year; education and health costs usually rise faster." /></>);
 }
 
 function Cagr() {
@@ -137,7 +137,7 @@ function Tax() {
       <Field label="Old-regime deductions (80C, 80D, HRA, home loan…)" value={o.oldDeductions} set={(n) => setO({ ...o, oldDeductions: n })} suffix="₹" />
     </div>
     <label className="mt-3 flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={o.salaried} onChange={(e) => setO({ ...o, salaried: e.target.checked })} /> I am salaried (standard deduction ₹75,000 new / ₹50,000 old)</label>
-    <Out items={[["New regime tax", inr(res.new.tax), "gold-text"], ["Old regime tax", inr(res.old.tax)], ["Difference", inr(Math.abs(res.new.tax - res.old.tax)), "text-emerald-400"]]}
+    <Out items={[["New regime tax", inr(res.new.tax), "gold-text"], ["Old regime tax", inr(res.old.tax)], ["Difference", inr(Math.abs(res.new.tax - res.old.tax)), "text-emerald-600"]]}
       note={<>{better} Includes 4% cess and rebates (no tax up to ₹12 lakh taxable income in the new regime, ₹5 lakh in the old). Resident individuals below 60; surcharge above ₹50 lakh, special-rate income (like capital gains) and senior-citizen slabs are not included. Check with the Income Tax Department or a tax professional before filing.</>} />
   </>);
 }
@@ -155,11 +155,11 @@ export default function Calculators() {
         <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
           {TABS.map((t) => (
             <Link key={t.key} href={`/calculators?c=${t.key}`} scroll={false}
-              className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm lg:whitespace-normal ${t.key === tab.key ? "bg-gold/15 text-gold-light ring-1 ring-gold/40" : "text-cream/85 hover:bg-white/5"}`}>
+              className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm lg:whitespace-normal ${t.key === tab.key ? "bg-gold/15 text-gold-light ring-1 ring-gold/40" : "text-cream/85 hover:bg-slate-900/5"}`}>
               {t.label}<span className="hidden text-xs text-muted lg:block">{t.hint}</span>
             </Link>
           ))}
-          <Link href="/sip" className="whitespace-nowrap rounded-xl px-4 py-2.5 text-sm text-cream/85 hover:bg-white/5">SIP (fund history) →</Link>
+          <Link href="/sip" className="whitespace-nowrap rounded-xl px-4 py-2.5 text-sm text-cream/85 hover:bg-slate-900/5">SIP (fund history) →</Link>
         </nav>
         <section className="card min-w-0 p-5 sm:p-6">
           <h2 className="font-display text-2xl text-cream">{tab.label}</h2>

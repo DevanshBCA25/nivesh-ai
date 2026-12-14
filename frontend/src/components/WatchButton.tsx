@@ -35,7 +35,7 @@ export default function WatchButton({ code }: { code: number }) {
       <button onClick={toggle} disabled={watching === null} className="btn-ghost px-4 py-2.5 text-sm">
         {watching ? "★ In watchlist" : "☆ Add to watchlist"}
       </button>
-      {error && <span className="text-sm text-rose-300">{error}</span>}
+      {error && <span className="text-sm text-rose-600">{error}</span>}
     </span>
   );
 }

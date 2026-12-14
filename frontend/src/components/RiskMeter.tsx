@@ -1,10 +1,10 @@
 import type { RiskLevel } from "@/lib/api";
 
 const badge: Record<RiskLevel, string> = {
-  Low: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
-  Medium: "bg-amber-400/15 text-amber-300 border-amber-400/30",
-  High: "bg-rose-400/15 text-rose-300 border-rose-400/30",
-  Unknown: "bg-white/5 text-muted border-line",
+  Low: "bg-emerald-500/15 text-emerald-600 border-emerald-400/30",
+  Medium: "bg-amber-400/20 text-amber-700 border-amber-400/30",
+  High: "bg-rose-500/15 text-rose-600 border-rose-400/30",
+  Unknown: "bg-slate-900/5 text-muted border-line",
 };
 
 const text: Record<RiskLevel, string> = {
@@ -27,7 +27,7 @@ export default function RiskMeter({ level, score, note }: { level: RiskLevel; sc
       </div>
       <div className="relative mt-5 h-2 w-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 opacity-90">
         {score !== null && (
-          <div className="absolute -top-1.5 h-5 w-5 rounded-full border-2 border-ink bg-cream shadow-lg"
+          <div className="absolute -top-1.5 h-5 w-5 rounded-full border-2 border-white bg-cream shadow-lg"
             style={{ left: `calc(${Math.min(Math.max(score, 0), 100)}% - 10px)` }} aria-label={`Risk score ${score} of 100`} />
         )}
       </div>

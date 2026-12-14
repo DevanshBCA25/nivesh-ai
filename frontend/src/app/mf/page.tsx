@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { FundPreview } from "@/components/Previews";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 
 interface Hit { scheme_code: number; scheme_name: string }
@@ -34,7 +35,7 @@ export default function MfSearch() {
   const visible = q.trim().length >= 2 ? hits : [];
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <PageHeader eyebrow="Mutual funds" title="Analyze any mutual fund">
         Search across every active scheme listed with AMFI. See returns, risk, worst fall and a plain-English summary.
       </PageHeader>
@@ -53,7 +54,7 @@ export default function MfSearch() {
         <ul className="card mt-4 divide-y divide-line">
           {visible.map((h) => (
             <li key={h.scheme_code}>
-              <Link href={`/mf/${h.scheme_code}`} className="flex items-center justify-between gap-4 p-4 text-cream/90 hover:bg-white/[0.03] hover:text-gold-light">
+              <Link href={`/mf/${h.scheme_code}`} className="flex items-center justify-between gap-4 p-4 text-cream/90 hover:bg-indigo-50/70 hover:text-gold-light">
                 <span>{h.scheme_name}</span><span className="text-muted">→</span>
               </Link>
             </li>
@@ -61,6 +62,7 @@ export default function MfSearch() {
           {!loading && visible.length === 0 && <li className="p-4 text-sm text-muted">No matching fund found.</li>}
         </ul>
       )}
+      {q.trim().length < 2 && <div className="mt-10"><FundPreview /></div>}
     </div>
   );
 }

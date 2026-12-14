@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChangePill, price } from "@/components/QuoteTable";
 import { Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { api, type EtfRow } from "@/lib/api";
+import { useApi, type EtfRow } from "@/lib/api";
 import { inrShort, pct, tone } from "@/lib/format";
 
 const KINDS = ["All", "Equity index", "Gold", "Silver", "Bonds", "Liquid / money market", "International"];
@@ -13,13 +13,9 @@ const KINDS = ["All", "Equity index", "Gold", "Silver", "Bonds", "Liquid / money
 export default function EtfView() {
   const kind = useSearchParams().get("kind") ?? "All";
   const router = useRouter();
-  const [rows, setRows] = useState<EtfRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: etfData, error } = useApi<{ etfs: EtfRow[] }>("/markets/etfs");
+  const rows = etfData?.etfs ?? null;
   const [q, setQ] = useState("");
-
-  useEffect(() => {
-    api<{ etfs: EtfRow[] }>("/markets/etfs").then((d) => setRows(d.etfs)).catch((e) => setError(e.message));
-  }, []);
 
   const metals = kind === "Gold" || kind === "Silver";
   const shown = (rows ?? []).filter((r) => (kind === "All" || r.kind === kind) &&
@@ -52,7 +48,7 @@ export default function EtfView() {
             </thead>
             <tbody className="divide-y divide-line">
               {shown.map((r) => (
-                <tr key={r.symbol} className="hover:bg-white/[0.03]">
+                <tr key={r.symbol} className="hover:bg-indigo-50/70">
                   <td className="p-3"><Link href={`/stocks/${encodeURIComponent(r.symbol)}`} className="font-semibold text-gold-light hover:underline">{r.symbol}</Link>
                     <div className="max-w-[16rem] truncate text-xs text-muted">{r.name}</div></td>
                   <td className="p-3 text-muted">{r.kind}</td>

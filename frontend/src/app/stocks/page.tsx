@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { StockPreview } from "@/components/Previews";
 import StockSearch from "@/components/StockSearch";
 import { PageHeader } from "@/components/ui";
 
@@ -11,7 +12,7 @@ export default function StocksPage() {
   const router = useRouter();
   const go = (s: string) => router.push(`/stocks/${encodeURIComponent(s)}`);
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <PageHeader eyebrow="Stocks" title="Stock health report">
         Returns vs Nifty 50, beta, volatility, 52-week range and risk level for any NSE-listed stock.
       </PageHeader>
@@ -21,6 +22,7 @@ export default function StocksPage() {
           <button key={s} onClick={() => go(s)} className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-gold/50 hover:text-gold-light">{s}</button>
         ))}
       </div>
+      <div className="mt-10"><StockPreview /></div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <Link href="/compare" className="card p-5 hover:border-gold/40">
           <div className="font-display text-lg text-cream">Compare stocks</div>

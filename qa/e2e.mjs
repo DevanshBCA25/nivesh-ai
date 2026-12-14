@@ -140,14 +140,14 @@ await check("MF search: nonsense shows 'No matching fund'", async () => {
 
 await check("MF: invalid scheme code shows friendly error", async () => {
   await page.goto(`${BASE}/mf/999999999`);
-  await page.locator("p.text-rose-300").waitFor({ timeout: 30000 });
-  return await page.locator("p.text-rose-300").innerText();
+  await page.locator("p.text-rose-700").waitFor({ timeout: 30000 });
+  return await page.locator("p.text-rose-700").innerText();
 });
 
 await check("Stocks search -> RELIANCE report", async () => {
   await page.goto(`${BASE}/stocks`);
   await page.getByPlaceholder(/NSE symbol/).fill("RELIANCE");
-  await page.getByRole("button", { name: /^RELIANCE/ }).first().click();
+  await page.locator("ul button", { hasText: "RELIANCE INDUSTRIES" }).first().click();
   await page.waitForURL(/\/stocks\/RELIANCE/);
   await page.getByText("Beta (1y)").waitFor({ timeout: 30000 });
   await page.getByText("Strengths in the data").waitFor();
@@ -168,13 +168,13 @@ await check("Stock with & in symbol (M&M)", async () => {
 
 await check("Stock: unknown symbol shows friendly error", async () => {
   await page.goto(`${BASE}/stocks/NOSUCHSTOCK`);
-  await page.locator("p.text-rose-300").waitFor({ timeout: 20000 });
-  return await page.locator("p.text-rose-300").innerText();
+  await page.locator("p.text-rose-700").waitFor({ timeout: 20000 });
+  return await page.locator("p.text-rose-700").innerText();
 });
 
 await check("Compare: RELIANCE + TCS + M&M, period toggle", async () => {
-  await page.goto(`${BASE}/compare?symbols=RELIANCE`);
-  for (const s of ["TCS", "M&M"]) {
+  await page.goto(`${BASE}/compare?symbols=RELIANCE,TCS`);
+  for (const s of ["M&M"]) {
     await page.getByPlaceholder("Add a stock…").fill(s);
     await page.locator("button", { has: page.locator("span.font-semibold", { hasText: new RegExp(`^${s}$`) }) }).first().click();
   }
@@ -350,6 +350,37 @@ await check("Mobile menu opens and navigates", async () => {
 await check("Login page without Supabase keys", async () => {
   await page.goto(`${BASE}/login`);
   await page.getByText(/Sign-in is not set up yet/).waitFor();
+});
+
+await check("Feature pages open with 2-3 example items", async () => {
+  await page.goto(`${BASE}/stocks`);
+  await page.locator('main a.card[href^="/stocks/"]').nth(2).waitFor({ timeout: 30000 });
+  await page.goto(`${BASE}/mf`);
+  await page.locator('main a.card[href^="/mf/"]').nth(2).waitFor({ timeout: 30000 });
+  await page.goto(`${BASE}/compare`);
+  await page.locator(".recharts-line").first().waitFor({ timeout: 30000 });
+  await page.evaluate(() => localStorage.removeItem("nivesh.portfolio.v1"));
+  await page.goto(`${BASE}/portfolio`);
+  await page.getByText("Example portfolio.").waitFor({ timeout: 30000 });
+  await page.getByText("Current value").waitFor({ timeout: 30000 });
+  await shot(page, "16-portfolio-example");
+  return "stocks, funds, compare, portfolio example";
+});
+
+await check("Going back to a page does not fetch its data again", async () => {
+  const seen = [];
+  const onReq = (r) => { if (r.url().includes("/markets/overview")) seen.push(r.url()); };
+  page.on("request", onReq);
+  await page.goto(`${BASE}/markets`);
+  await page.getByText("Top gainers").waitFor({ timeout: 30000 });
+  const first = seen.length;
+  await page.locator('a[href="/watchlists"]:visible').first().click();
+  await page.waitForURL(/watchlists/);
+  await page.goBack();
+  await page.getByText("Top gainers").waitFor();
+  page.off("request", onReq);
+  if (seen.length !== first) throw new Error(`overview fetched ${seen.length} times`);
+  return `${first} fetch for two visits`;
 });
 
 await check("Disclaimer on every page", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AllocationDonut from "@/components/AllocationDonut";
 import { useCallback, useEffect, useState } from "react";
 import { RiskBadge } from "@/components/RiskMeter";
 import { ErrorNote, Loading, PageHeader } from "@/components/ui";
@@ -130,6 +131,8 @@ export default function ScreenerPage() {
         {loading && <Loading text="Screening…" />}
         {rows && !loading && (
           <>
+            {rows.length > 0 && <div className="mb-5"><AllocationDonut title="Risk mix of these results" center={`${rows.length} stocks`}
+              items={(["Low", "Medium", "High", "Unknown"] as const).map((l) => ({ name: `${l} risk`, value: rows.filter((r) => r.risk_level === l).length })).filter((x) => x.value > 0)} /></div>}
             <p className="mb-3 text-sm text-muted">{rows.length} stock{rows.length === 1 ? "" : "s"} match. Click a column to sort.</p>
             {rows.length === 0 ? (
               <p className="text-muted">No stocks match these filters. Try loosening them.</p>
@@ -151,7 +154,7 @@ export default function ScreenerPage() {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {rows.map((r) => (
-                      <tr key={r.symbol} className="hover:bg-white/[0.02]">
+                      <tr key={r.symbol} className="hover:bg-indigo-50/70">
                         <td className="p-3">
                           <Link href={`/stocks/${encodeURIComponent(r.symbol)}`} className="font-semibold text-gold-light hover:underline">{r.symbol}</Link>
                           <div className="max-w-[14rem] truncate text-xs text-muted">{r.name}</div>
