@@ -1,6 +1,7 @@
 import re
 
 import pandas as pd
+from app.services.respcache import cached
 from fastapi import APIRouter, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
 
@@ -42,6 +43,7 @@ async def search(q: str = Query(min_length=1, max_length=40)):
 
 
 @router.get("/compare")
+@cached(1800)
 async def compare(symbols: str = Query(min_length=1, max_length=120), years: int = Query(1, ge=1, le=5)):
     syms = list(dict.fromkeys(_check(s) for s in symbols.split(",") if s.strip()))
     if not 2 <= len(syms) <= MAX_COMPARE:
@@ -71,6 +73,7 @@ async def compare(symbols: str = Query(min_length=1, max_length=120), years: int
 
 
 @router.get("/{symbol}")
+@cached(1800)
 async def report(symbol: str, explain: bool = True):
     sym = _check(symbol)
 

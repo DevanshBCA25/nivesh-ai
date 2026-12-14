@@ -106,3 +106,52 @@ def test_portfolio_value(store, monkeypatch):  # noqa: F811
 def test_portfolio_rejects_bad_mf_code():
     r = client.post("/portfolio/value", json={"holdings": [{"kind": "mf", "ref": "abc", "qty": 1, "avg_price": 1}]})
     assert r.status_code == 422
+
+
+def test_response_cache_reuses_result_and_skips_errors():
+    import asyncio
+    from app.services.respcache import cached
+    calls = []
+
+    @cached(60)
+    async def f(x):
+        calls.append(x)
+        if x < 0:
+            raise ValueError("bad")
+        return x * 2
+
+    assert asyncio.run(f(2)) == 4 and asyncio.run(f(2)) == 4 and calls == [2]
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            asyncio.run(f(-1))
+    assert calls == [2, -1, -1]
+
+
+def test_markets_pure_functions():
+    from app.services import markets
+    rows = [{"index_name": "Nifty 50", "trade_date": "2026-12-10", "close": 100.0},
+            {"index_name": "Nifty 50", "trade_date": "2026-12-11", "close": 102.0},
+            {"index_name": "Nifty IT", "trade_date": "2026-12-11", "close": 50.0}]
+    m = markets.index_moves(rows, ["Nifty 50", "Nifty IT", "Missing"])
+    assert m[0]["change"] == 2.0 and abs(m[0]["change_pct"] - 0.02) < 1e-12
+    assert m[1]["change_pct"] is None and len(m) == 2
+    day = [{"symbol": s, "series": "EQ", "close": c, "prev_close": 100.0, "turnover": t, "trade_date": "d"}
+           for s, c, t in (("UP", 110.0, 1e9), ("DOWN", 90.0, 1e9), ("TINY", 150.0, 1e5), ("FLAT", 100.0, 2e9))]
+    mv = markets.movers(markets.quote_rows(day))
+    assert [q["symbol"] for q in mv["gainers"]][:1] == ["UP"]          # TINY is too illiquid to list
+    assert mv["losers"][0]["symbol"] == "DOWN" and mv["most_active"][0]["symbol"] == "FLAT"
+    assert mv["breadth"] == {"advances": 2, "declines": 1, "unchanged": 1}
+
+
+def test_markets_and_quotes_endpoints(store):  # noqa: F811
+    eod = store.eod_since("2000-01-01")
+    store.save_metrics(compute_all(eod, store.index_history(), {r["symbol"]: (r["name"], r["series"])
+                                                                 for r in store.master_all()}))
+    r = client.get("/markets/overview")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["indices"][0]["name"] == "Nifty 50" and body["indices"][0]["chart"]
+    assert body["breadth"]["advances"] + body["breadth"]["declines"] + body["breadth"]["unchanged"] == 2
+    q = client.get("/stocks/quotes?symbols=alpha,NOPE").json()["results"]
+    assert q[0]["symbol"] == "ALPHA" and q[0]["change_pct"] is not None and q[0]["ret_1y"] is not None
+    assert q[1]["error"] == "Not found"

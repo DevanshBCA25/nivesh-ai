@@ -1,3 +1,4 @@
+from app.services.respcache import cached
 from fastapi import APIRouter, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
 
@@ -8,6 +9,7 @@ router = APIRouter(prefix="/screener", tags=["screener"])
 
 
 @router.get("")
+@cached(1800)
 async def screen(
     ret_1y_min: float | None = None, ret_1y_max: float | None = None,
     ret_3m_min: float | None = None, ret_3m_max: float | None = None,

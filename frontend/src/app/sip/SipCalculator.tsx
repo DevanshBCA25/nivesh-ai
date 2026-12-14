@@ -9,7 +9,7 @@ import { inr, inrShort, pct } from "@/lib/format";
 
 const labels = { worst: "Weak case", average: "Average case", best: "Strong case" } as const;
 const colors = { worst: "text-rose-400", average: "text-gold-light", best: "text-emerald-400" } as const;
-const barColors = ["#fb7185", "#d9bc75", "#34d399"];
+const barColors = ["#fb7185", "#ffd66b", "#34d399"];
 
 export default function SipCalculator() {
   const scheme = useSearchParams().get("scheme");

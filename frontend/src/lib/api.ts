@@ -101,3 +101,16 @@ export interface PortfolioResult {
   risk: { volatility_1y: number | null; max_drawdown_1y: number | null; beta_1y: number | null; level: RiskLevel; score: number | null };
   chart: { d: string; v: number }[]; chart_note: string;
 }
+
+export interface Quote {
+  symbol: string; name: string | null; series?: string; close: number | null; prev_close?: number | null;
+  change: number | null; change_pct: number | null; high?: number | null; low?: number | null;
+  volume?: number | null; turnover: number | null; date?: string;
+  ret_1y?: number | null; from_high?: number | null; volatility_1y?: number | null; risk_level?: RiskLevel; error?: string;
+}
+export interface IndexMove { name: string; close: number; change: number | null; change_pct: number | null; date: string; chart?: { d: string; v: number }[] }
+export interface MarketOverview {
+  as_of: string | null; indices: IndexMove[]; sectors: IndexMove[];
+  gainers: Quote[]; losers: Quote[]; most_active: Quote[]; at_52w_high: ScreenRow[];
+  breadth: { advances: number; declines: number; unchanged: number }; note: string;
+}

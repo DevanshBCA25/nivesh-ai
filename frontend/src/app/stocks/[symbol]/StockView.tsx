@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import GoldArea from "@/components/GoldArea";
 import NewsList from "@/components/NewsList";
 import RiskMeter from "@/components/RiskMeter";
+import StockWatchButton from "@/components/StockWatchButton";
 import { AiBox, Card, ErrorNote, Loading, Stat } from "@/components/ui";
 import { api, type StockReport } from "@/lib/api";
 import { inrShort, pct, tone } from "@/lib/format";
@@ -82,7 +83,10 @@ export default function StockView() {
         <p className="mt-2 text-xs text-muted">{data.data_note} Data since {data.history_start}.</p>
       </div>
 
-      <Link href={`/compare?symbols=${encodeURIComponent(data.symbol)}`} className="btn-gold inline-block px-5 py-2.5">Compare with another stock</Link>
+      <div className="flex flex-wrap gap-3">
+        <Link href={`/compare?symbols=${encodeURIComponent(data.symbol)}`} className="btn-gold inline-block px-5 py-2.5">Compare with another stock</Link>
+        <StockWatchButton symbol={data.symbol} />
+      </div>
 
       <section className="pt-4">
         <div className="eyebrow">In the news</div>

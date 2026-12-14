@@ -23,6 +23,7 @@ METRIC_COLS = ["symbol", "name", "series", "as_of", "last_close", "ret_3m", "ret
 # numeric columns the screener can filter with <col>_min / <col>_max
 SCREEN_FILTERS = {c: True for c in ["ret_3m", "ret_1y", "volatility_1y", "beta_1y", "max_drawdown_1y",
                                     "from_high", "avg_turnover", "last_close"]}
+DAY_COLS = ["symbol", "series", "trade_date", "close", "prev_close", "high", "low", "volume", "turnover"]
 EOD_COLS = ["symbol", "series", "trade_date", "open", "high", "low", "close", "prev_close", "volume", "turnover"]
 
 
@@ -144,6 +145,28 @@ class SqliteStore:
             "join stock_master m on m.symbol = e.symbol and m.series = e.series "
             "where e.trade_date >= ? order by e.symbol, e.trade_date", self.db, params=(start,))
 
+    def _latest_day(self) -> list[dict]:
+        last = self.db.execute("select max(trade_date) from stock_eod").fetchone()[0]
+        cur = self.db.execute(
+            f"select {','.join('e.' + c for c in DAY_COLS)}, m.name from stock_eod e join stock_master m "
+            "on m.symbol = e.symbol and m.series = e.series where e.trade_date = ?", (last,))
+        return [dict(zip(DAY_COLS + ["name"], r)) for r in cur.fetchall()]
+
+    def _index_latest(self) -> list[dict]:
+        dates = [r[0] for r in self.db.execute(
+            "select distinct trade_date from index_eod order by trade_date desc limit 2").fetchall()]
+        cur = self.db.execute(
+            f"select index_name, trade_date, close from index_eod where trade_date in ({','.join('?' * len(dates))})",
+            dates)
+        return [{"index_name": a, "trade_date": b, "close": c} for a, b, c in cur.fetchall()]
+
+    def _metrics_for(self, symbols: list[str]) -> list[dict]:
+        if not symbols:
+            return []
+        cur = self.db.execute(f"select {','.join(METRIC_COLS)} from stock_metrics where symbol in "
+                              f"({','.join('?' * len(symbols))})", symbols)
+        return [dict(zip(METRIC_COLS, r)) for r in cur.fetchall()]
+
     def _save_metrics(self, rows: list[dict]) -> None:
         cols = METRIC_COLS
         self.db.executemany(
@@ -168,6 +191,18 @@ class SqliteStore:
             f"select {','.join(METRIC_COLS)} from stock_metrics where {' and '.join(where)} "
             f"order by {sort} is null, {sort} {direction} limit ?", (*args, int(f.get("limit", 50))))
         return [dict(zip(METRIC_COLS, r)) for r in cur.fetchall()]
+
+    def latest_day(self, *a, **k):
+        with self.lock:
+            return self._latest_day(*a, **k)
+
+    def index_latest(self, *a, **k):
+        with self.lock:
+            return self._index_latest(*a, **k)
+
+    def metrics_for(self, *a, **k):
+        with self.lock:
+            return self._metrics_for(*a, **k)
 
     def save_day(self, *a, **k):
         with self.lock:
@@ -354,6 +389,35 @@ class SupabaseStore:
         master = pd.DataFrame(self._get_all("stock_master", {"select": "symbol,series"}))
         df = df.merge(master, on=["symbol", "series"])
         return df.drop(columns=["series"]).sort_values(["symbol", "trade_date"])
+
+    def _last_dates(self, n: int) -> list[str]:
+        with self._client() as c:
+            r = c.get(f"{self.base}/index_eod", params={"select": "trade_date", "index_name": f"eq.{NIFTY}",
+                                                        "order": "trade_date.desc", "limit": n})
+            check(r)
+            return [x["trade_date"] for x in r.json()]
+
+    def latest_day(self) -> list[dict]:
+        last = self._last_dates(1)
+        if not last:
+            return []
+        rows = self._get_all("stock_eod", {"select": ",".join(DAY_COLS), "trade_date": f"eq.{last[0]}",
+                                           "order": "symbol"})
+        master = {(m["symbol"], m["series"]): m.get("name") for m in self.master_all()}
+        return [{**r, "name": master[(r["symbol"], r["series"])]} for r in rows if (r["symbol"], r["series"]) in master]
+
+    def index_latest(self) -> list[dict]:
+        dates = self._last_dates(2)
+        if not dates:
+            return []
+        return self._get_all("index_eod", {"select": "index_name,trade_date,close",
+                                           "trade_date": f"in.({','.join(dates)})", "order": "index_name"})
+
+    def metrics_for(self, symbols: list[str]) -> list[dict]:
+        if not symbols:
+            return []
+        quoted = ",".join('"' + s.replace('"', "") + '"' for s in symbols)
+        return self._get_all("stock_metrics", {"select": ",".join(METRIC_COLS), "symbol": f"in.({quoted})"})
 
     def save_metrics(self, rows: list[dict]) -> None:
         with self._client() as c:

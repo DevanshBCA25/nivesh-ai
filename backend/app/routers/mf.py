@@ -1,5 +1,6 @@
 import asyncio
 
+from app.services.respcache import cached
 from fastapi import APIRouter, HTTPException, Query
 
 from app.config import get_settings
@@ -71,6 +72,7 @@ def analyze_series(nav, risk_free: float) -> dict:
 
 
 @router.get("/{code}")
+@cached(1800)
 async def analyze(code: int, explain: bool = True):
     try:
         meta, nav = await mf_data.scheme_history(code)

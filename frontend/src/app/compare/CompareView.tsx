@@ -10,7 +10,7 @@ import { ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { api, type CompareResult } from "@/lib/api";
 import { pct } from "@/lib/format";
 
-const COLORS = ["#e8cf8f", "#60a5fa", "#34d399", "#f472b6", "#a78bfa"];
+const COLORS = ["#ffd66b", "#60a5fa", "#34d399", "#f472b6", "#a78bfa"];
 
 export default function CompareView() {
   const initial = (useSearchParams().get("symbols") ?? "").split(",").filter(Boolean).slice(0, 5);
@@ -94,7 +94,7 @@ export default function CompareView() {
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="d" tickLine={false} axisLine={false} minTickGap={60} />
                 <YAxis tickLine={false} axisLine={false} domain={["auto", "auto"]} width={45} />
-                <Tooltip labelStyle={{ color: "#9aa3ad" }} />
+                <Tooltip labelStyle={{ color: "#b4bfcd" }} />
                 <Legend />
                 {shown.stocks.map((s, i) => (
                   <Line key={s.symbol} isAnimationActive={false} type="monotone" dataKey={s.symbol} stroke={COLORS[i]} dot={false} strokeWidth={2} />

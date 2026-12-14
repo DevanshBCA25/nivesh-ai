@@ -235,13 +235,61 @@ await check("News page renders (list or empty-state)", async () => {
   await shot(page, "10-news");
 });
 
+await check("Markets: indices, breadth, movers tabs", async () => {
+  await page.goto(`${BASE}/markets`);
+  await page.getByText("Indian markets today").waitFor({ timeout: 30000 });
+  await page.getByText("Market breadth").waitFor();
+  await page.getByText("Sectors today").waitFor();
+  const n = await page.locator("tbody tr").count();
+  for (const t of ["Top losers", "Most active", "At 52-week high"]) {
+    await page.getByRole("button", { name: t }).click();
+    await page.locator("tbody tr").first().waitFor();
+  }
+  await shot(page, "11-markets");
+  if (n < 5) throw new Error(`only ${n} gainers`);
+  return `${n} gainers`;
+});
+
+await check("Watchlists: add, second list, rename, persist, remove", async () => {
+  await page.goto(`${BASE}/watchlists`);
+  await page.evaluate(() => localStorage.removeItem("nivesh.watchlists.v1"));
+  await page.reload();
+  await page.getByRole("button", { name: "+ TCS" }).click();
+  await page.getByPlaceholder(/Add a stock to/).fill("INFY");
+  await page.locator("button", { has: page.locator("span.font-semibold", { hasText: /^INFY$/ }) }).first().click();
+  await page.locator("tbody tr").nth(1).waitFor({ timeout: 30000 });
+  await page.getByText("Up today").waitFor();
+  await page.getByRole("button", { name: "+ New list" }).click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("Banks");
+  await page.keyboard.press("Enter");
+  await page.getByPlaceholder(/Add a stock to/).fill("HDFCBANK");
+  await page.locator("button", { has: page.locator("span.font-semibold", { hasText: /^HDFCBANK$/ }) }).first().click();
+  await page.locator("tbody tr").first().waitFor({ timeout: 30000 });
+  await page.reload();
+  await page.getByRole("button", { name: /Banks \(1\)/ }).waitFor();
+  await page.getByRole("button", { name: /My watchlist \(2\)/ }).click();
+  await page.locator("tbody tr").nth(1).waitFor({ timeout: 30000 });
+  await shot(page, "12-watchlists");
+  await page.getByRole("button", { name: "Remove TCS" }).click();
+  if ((await page.locator("tbody tr").count()) !== 1) throw new Error("remove failed");
+});
+
+await check("Stock page: add to watchlist button", async () => {
+  await page.goto(`${BASE}/stocks/RELIANCE`);
+  await page.getByRole("button", { name: /Add to watchlist/ }).click();
+  const menu = page.getByRole("button", { name: "My watchlist" });
+  if (await menu.isVisible().catch(() => false)) await menu.click();
+  await page.getByRole("button", { name: /In watchlist/ }).waitFor();
+});
+
 await check("Login page without Supabase keys", async () => {
   await page.goto(`${BASE}/login`);
   await page.getByText(/Sign-in is not set up yet/).waitFor();
 });
 
 await check("Disclaimer on every page", async () => {
-  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/login", "/watchlist", "/account"]) {
+  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/markets", "/watchlists", "/login", "/watchlist", "/account"]) {
     await page.goto(BASE + p);
     await page.getByText("Important:").first().waitFor({ timeout: 10000 });
   }
@@ -257,6 +305,8 @@ for (const [n, path, waitText] of [
   ["screener", "/screener", "stocks match"],
   ["portfolio", "/portfolio", "Portfolio tracker"],
   ["quiz", "/quiz", "Question 1 of 7"],
+  ["markets", "/markets", "Market breadth"],
+  ["watchlists", "/watchlists", "My watchlists"],
 ]) {
   await check(`Mobile 375px: ${n} (no sideways scroll)`, async () => {
     await mob.goto(BASE + path);

@@ -2,6 +2,8 @@ import Link from "next/link";
 import NewsList from "@/components/NewsList";
 
 const tools = [
+  { href: "/markets", tag: "Markets", title: "Market overview", body: "Nifty index moves, sectors, top gainers and losers, most active stocks and market breadth for the day." },
+  { href: "/watchlists", tag: "Watchlists", title: "Watch stocks you like", body: "Build several named watchlists. See price, day change, distance from the 52-week high, 1-year return and risk." },
   { href: "/mf", tag: "Mutual funds", title: "Fund analyzer", body: "Returns, volatility, worst fall, Sharpe ratio and a Low / Medium / High risk score for any Indian mutual fund." },
   { href: "/stocks", tag: "Stocks", title: "Stock health report", body: "Returns vs Nifty 50, beta, 52-week range and the points worth watching, built from NSE end-of-day data." },
   { href: "/screener", tag: "Screener", title: "Find stocks by numbers", body: "Filter NSE stocks by return, volatility, beta, fall from high and risk level. Sort any column." },
@@ -24,7 +26,7 @@ export default function Home() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/quiz" className="btn-gold px-6 py-3">Take the risk quiz</Link>
-          <Link href="/mf" className="btn-ghost px-6 py-3">Analyze a fund</Link>
+          <Link href="/markets" className="btn-ghost px-6 py-3">See today&apos;s markets</Link>
         </div>
         <dl className="mt-12 grid max-w-3xl grid-cols-3 gap-6 border-t border-line pt-6">
           {[["Official data", "AMFI & NSE"], ["Free forever", "No paywall"], ["Plain English", "AI explanations"]].map(([a, b]) => (
@@ -36,7 +38,7 @@ export default function Home() {
       <section>
         <div className="eyebrow">Tools</div>
         <h2 className="mt-2 font-display text-3xl text-cream">Everything in one place</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tools.map((t) => (
             <Link key={t.href} href={t.href} className="card group p-6 transition hover:-translate-y-0.5 hover:border-gold/40">
               <div className="text-xs uppercase tracking-wider text-gold">{t.tag}</div>

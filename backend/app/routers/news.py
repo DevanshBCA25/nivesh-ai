@@ -1,5 +1,6 @@
 import re
 
+from app.services.respcache import cached
 from fastapi import APIRouter, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
 
@@ -10,6 +11,7 @@ router = APIRouter(prefix="/news", tags=["news"])
 
 
 @router.get("")
+@cached(1800)
 async def get_news(symbol: str | None = Query(None, max_length=20), summary: bool = True):
     topic = news.MARKET_TOPIC
     if symbol:
