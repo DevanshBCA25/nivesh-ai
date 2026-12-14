@@ -13,6 +13,7 @@ from app.services import news
 from app.services.stock_store import get_store
 
 GAP_SECONDS = 6  # GDELT asks for at most one request per 5 seconds
+BUDGET_SECONDS = 20 * 60  # stop after 20 minutes so a slow news source never stalls the daily job
 
 
 def main() -> None:
@@ -24,19 +25,23 @@ def main() -> None:
     for s in store.top_symbols(a.top):
         topics.append((s["symbol"], news.company_query(s.get("name"), s["symbol"]), "7d"))
     ok = 0
-    with httpx.Client(timeout=60, headers={"User-Agent": "nivesh-ai-news/1.0"}) as c:
+    started = time.monotonic()
+    with httpx.Client(timeout=20, headers={"User-Agent": "nivesh-ai-news/1.0"}) as c:
         for i, (topic, query, span) in enumerate(topics):
+            if time.monotonic() - started > BUDGET_SECONDS:
+                print(f"time budget reached, skipping the last {len(topics) - i} topics", flush=True)
+                break
             if i:
                 time.sleep(GAP_SECONDS)
             try:
                 items = news.fetch(c, query, span)
             except Exception as e:
-                print(f"{topic}: failed ({e})")
+                print(f"{topic}: failed ({e})", flush=True)
                 continue
             if items:
                 store.save_news(topic, items)
                 ok += 1
-            print(f"{topic}: {len(items)} articles")
+            print(f"{topic}: {len(items)} articles", flush=True)
     print(f"done: {ok}/{len(topics)} topics saved")
 
 

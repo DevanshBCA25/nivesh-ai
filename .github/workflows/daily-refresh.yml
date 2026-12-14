@@ -50,3 +50,4 @@ jobs:
       - name: News headlines (GDELT)
         run: python -m scripts.ingest_news --top 40
         continue-on-error: true
+        timeout-minutes: 25

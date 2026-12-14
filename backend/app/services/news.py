@@ -54,7 +54,7 @@ def parse_articles(payload: dict, limit: int = 12) -> list[dict]:
     return out
 
 
-def fetch(client: httpx.Client, query: str, timespan: str = "7d", retries: int = 3) -> list[dict]:
+def fetch(client: httpx.Client, query: str, timespan: str = "7d", retries: int = 2) -> list[dict]:
     params = {"query": query, "mode": "artlist", "format": "json", "maxrecords": 40,
               "timespan": timespan, "sort": "datedesc"}
     for attempt in range(retries):
