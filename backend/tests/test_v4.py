@@ -9,28 +9,53 @@ from tests.test_stocks import store  # noqa: F401  (fixture: temp SQLite with AL
 
 client = TestClient(app)
 
-GDELT_SAMPLE = {"articles": [
-    {"url": "https://example.in/a", "title": "Reliance  shares rise after results", "seendate": "20261212T013000Z",
-     "domain": "example.in", "language": "English", "socialimage": ""},
-    {"url": "https://example.in/b", "title": "Reliance shares rise after results", "seendate": "20261212T013000Z",
-     "domain": "dup.in", "language": "English"},
-    {"url": "https://example.in/c", "title": "रिलायंस", "seendate": "20261212T013000Z", "domain": "hi.in",
-     "language": "Hindi"},
-    {"url": "ftp://bad", "title": "bad", "seendate": "x", "language": "English"},
-]}
+RSS_SAMPLE = b"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Markets</title>
+<item><title><![CDATA[Reliance  shares rise after <b>results</b>]]></title><link>https://example.in/a</link>
+<pubDate>Sun, 13 Dec 2026 14:48:40 +0530</pubDate><media:content url="https://img.example.in/a.jpg"/></item>
+<item><title>Reliance shares rise after results</title><link>https://example.in/b</link>
+<pubDate>Sun, 13 Dec 2026 10:00:00 +0530</pubDate></item>
+<item><title>TCS and Infosys lead IT rally; HDFC Bank slips</title><link>https://example.in/c</link>
+<pubDate>Sat, 12 Dec 2026 09:00:00 GMT</pubDate></item>
+<item><title>no link</title></item>
+<item><title>bad link</title><link>ftp://bad</link></item>
+</channel></rss>"""
 
 
-def test_parse_gdelt_dedupes_and_keeps_english():
-    items = news.parse_articles(GDELT_SAMPLE)
-    assert len(items) == 1
+def test_parse_feed_cleans_and_dedupes():
+    items = news.parse_feed(RSS_SAMPLE, "Example")
+    assert len(items) == 3
     assert items[0]["title"] == "Reliance shares rise after results"
-    assert items[0]["published_at"].startswith("2026-12-12T01:30")
+    assert items[0]["published_at"] == "2026-12-13T09:18:40+00:00"
+    assert items[0]["image"] == "https://img.example.in/a.jpg" and items[0]["source"] == "Example"
+    uniq = news.dedupe(items)
+    assert [i["url"] for i in uniq] == ["https://example.in/a", "https://example.in/c"]
 
 
-def test_company_query():
-    assert news.company_query("RELIANCE INDUSTRIES LTD", "RELIANCE").startswith('"reliance"') or \
-        news.company_query("RELIANCE INDUSTRIES LTD", "RELIANCE").startswith('"reliance share"')
-    assert news.company_query("HDFC BANK LTD", "HDFCBANK").startswith('"hdfc bank"')
+def test_parse_feed_rejects_entity_bombs():
+    bomb = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]><rss><channel>' \
+           b'<item><title>&b;</title><link>https://x.in</link></item></channel></rss>'
+    with pytest.raises(Exception):
+        news.parse_feed(bomb, "x")
+
+
+def test_tag_companies_matches_names_not_generic_words():
+    items = news.dedupe(news.parse_feed(RSS_SAMPLE, "Example"))
+    companies = [{"symbol": "RELIANCE", "name": "RELIANCE INDUSTRIES LTD"}, {"symbol": "TCS", "name": "TATA CONSULTANCY SERV LT"},
+                 {"symbol": "INFY", "name": "INFOSYS LIMITED"}, {"symbol": "HDFCBANK", "name": "HDFC BANK LTD"},
+                 {"symbol": "TATAMOTORS", "name": "TATA MOTORS LIMITED"}, {"symbol": "ITC", "name": "ITC LTD"}]
+    tagged = news.tag_companies(items, companies)
+    assert "TATAMOTORS" not in tagged and "ITC" not in tagged   # "Tata" alone is too generic
+    assert {"TCS", "INFY", "HDFCBANK"} <= set(tagged)
+    # "reliance" alone is generic (several groups), so only "reliance industries" or the symbol would match
+    assert "RELIANCE" not in tagged
+
+
+def test_recent_drops_old_items():
+    from datetime import datetime, timezone
+    items = news.parse_feed(RSS_SAMPLE, "Example")
+    now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+    assert len(news.recent(items, 1, now)) == 2
 
 
 def test_screener_compute_and_query(store):  # noqa: F811
@@ -48,9 +73,9 @@ def test_screener_compute_and_query(store):  # noqa: F811
 
 
 def test_news_endpoint_from_store(store):  # noqa: F811
-    store.save_news("ALPHA", news.parse_articles(GDELT_SAMPLE))
+    store.save_news("ALPHA", news.dedupe(news.parse_feed(RSS_SAMPLE, "Example")))
     r = client.get("/news?symbol=alpha&summary=false")
-    assert r.status_code == 200 and len(r.json()["items"]) == 1
+    assert r.status_code == 200 and len(r.json()["items"]) == 2
     assert client.get("/news?symbol=bad$").status_code == 422
 
 

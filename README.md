@@ -11,7 +11,7 @@ Not investment advice (see the SEBI rules in `CLAUDE.md`). Live: https://nivesh-
 - **Stock health report** (own NSE bhavcopy database, split/bonus adjusted): returns vs Nifty 50, beta,
   volatility, 52-week range, strengths and points to watch, company news
 - **Compare** 2-5 stocks, **Screener** (filters + sort over every NSE stock),
-  **Portfolio tracker** (holdings stay in the browser), **Market news** with AI summary (GDELT)
+  **Portfolio tracker** (holdings stay in the browser), **Market news** with AI summary (publisher RSS feeds)
 - **AI explanations** (Gemini free tier, then Groq, then a rule-based fallback), always filtered for advice words
 
 ### Stock data bharne ke steps (ek baar)

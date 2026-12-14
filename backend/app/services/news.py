@@ -1,70 +1,115 @@
-"""Market and company news from GDELT (open news database, free to use with attribution).
+"""Market and company headlines from publishers' official RSS feeds.
 
-GDELT allows about one request every 5 seconds, so news is collected by the daily job
-(scripts/ingest_news.py) into our own table and the API serves it from there.
-We only store headline, link, source and time, and always link to the original article.
+The daily job (scripts/ingest_news.py) reads a few market feeds, keeps every headline under the
+"market" topic and also files a headline under a stock symbol when the company's name appears in it.
+We store only headline, link, source name and time, and always link to the original article.
 """
 from __future__ import annotations
 
 import re
-import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
-import httpx
+from defusedxml import ElementTree as ET
 
-GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 MARKET_TOPIC = "market"
-MARKET_QUERY = '(sensex OR nifty OR "stock market" OR "share market") sourcecountry:IN sourcelang:eng'
 
-_SUFFIXES = re.compile(r"\b(limited|ltd\.?|lt|ltd|inds?\.?|industries|corp(oration)?|co\.?|company|the)\b", re.I)
+# (source name shown to users, feed URL). A feed that fails is skipped; the others still work.
+FEEDS: list[tuple[str, str]] = [
+    ("The Economic Times", "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"),
+    ("The Economic Times", "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms"),
+    ("Mint", "https://www.livemint.com/rss/markets"),
+    ("Business Standard", "https://www.business-standard.com/rss/markets-106.rss"),
+    ("Business Standard", "https://www.business-standard.com/rss/companies-101.rss"),
+]
+
+_SUFFIXES = re.compile(r"\b(limited|ltd\.?|lt|ltd|inds?\.?|industries|corp(oration)?|co\.?|company|the|india|of)\b", re.I)
+# First words that are too common to identify one company on their own.
+_GENERIC = {
+    "bank", "state", "national", "indian", "india", "tata", "adani", "bajaj", "hindustan", "power", "steel",
+    "united", "general", "new", "star", "global", "capital", "finance", "first", "jindal", "birla", "aditya",
+    "mahindra", "godrej", "reliance", "jsw", "icici", "hdfc", "axis", "kotak", "sbi", "larsen", "oil", "coal",
+    "gas", "life", "max", "bharat", "central", "union", "punjab", "great", "eastern", "southern", "western",
+}
+_TAGS = re.compile(r"<[^>]+>")
+_MEDIA = "{http://search.yahoo.com/mrss/}"
 
 
-def company_query(name: str | None, symbol: str) -> str:
-    """'RELIANCE INDUSTRIES LTD' -> '"reliance industries" sourcecountry:IN sourcelang:eng'."""
-    base = (name or symbol).lower()
-    base = re.sub(r"[^a-z0-9& ]", " ", base)
-    short = " ".join(_SUFFIXES.sub(" ", base).split()) or symbol.lower()
-    words = short.split()
-    phrase = " ".join(words[:3]) if len(words) > 1 else f"{words[0]} share"
-    return f'"{phrase}" sourcecountry:IN sourcelang:eng'
+def _clean(text: str | None) -> str:
+    return " ".join(_TAGS.sub(" ", text or "").split())
 
 
-def parse_articles(payload: dict, limit: int = 12) -> list[dict]:
-    seen: set[str] = set()
+def parse_feed(xml: bytes | str, source: str, limit: int = 60) -> list[dict]:
+    """RSS 2.0 bytes -> [{title, url, source, published_at, image}] (invalid items skipped)."""
+    root = ET.fromstring(xml)
     out = []
-    for a in payload.get("articles", []) or []:
-        title = " ".join((a.get("title") or "").split())
-        url = a.get("url") or ""
+    for it in root.iter("item"):
+        title = _clean(it.findtext("title"))
+        url = (it.findtext("link") or "").strip()
         if not title or not url.startswith("http"):
             continue
-        if (a.get("language") or "English") != "English":
-            continue
-        key = re.sub(r"[^a-z0-9]", "", title.lower())[:80]
-        if key in seen:
-            continue
-        seen.add(key)
-        try:
-            ts = datetime.strptime(a.get("seendate", ""), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).isoformat()
-        except ValueError:
-            ts = None
-        out.append({"title": title, "url": url, "source": a.get("domain"), "published_at": ts,
-                    "image": a.get("socialimage") or None})
+        ts = None
+        raw = it.findtext("pubDate")
+        if raw:
+            try:
+                d = parsedate_to_datetime(raw.strip())
+                ts = (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat()
+            except (TypeError, ValueError):
+                ts = None
+        image = None
+        for tag in (f"{_MEDIA}content", f"{_MEDIA}thumbnail", "enclosure"):
+            el = it.find(tag)
+            if el is not None and (el.get("url") or "").startswith("http"):
+                image = el.get("url")
+                break
+        out.append({"title": title, "url": url, "source": source, "published_at": ts, "image": image})
         if len(out) >= limit:
             break
     return out
 
 
-def fetch(client: httpx.Client, query: str, timespan: str = "7d", retries: int = 2) -> list[dict]:
-    params = {"query": query, "mode": "artlist", "format": "json", "maxrecords": 40,
-              "timespan": timespan, "sort": "datedesc"}
-    for attempt in range(retries):
-        r = client.get(GDELT_URL, params=params)
-        if r.status_code == 429:
-            time.sleep(10 * (attempt + 1))
+def dedupe(items: list[dict]) -> list[dict]:
+    """Drop repeats (same link or same headline), newest first."""
+    seen: set[str] = set()
+    out = []
+    for i in sorted(items, key=lambda x: x.get("published_at") or "", reverse=True):
+        keys = {i["url"], re.sub(r"[^a-z0-9]", "", i["title"].lower())[:80]}
+        if keys & seen:
             continue
-        r.raise_for_status()
-        try:
-            return parse_articles(r.json())
-        except ValueError:
-            return []
-    return []
+        seen |= keys
+        out.append(i)
+    return out
+
+
+def recent(items: list[dict], days: int, now: datetime | None = None) -> list[dict]:
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).isoformat()
+    return [i for i in items if (i.get("published_at") or "") >= cut]
+
+
+def company_patterns(name: str | None, symbol: str) -> list[re.Pattern]:
+    """Ways a headline can name a company: its short name, a distinctive first word, its symbol."""
+    pats = []
+    base = re.sub(r"[^a-z0-9& ]", " ", (name or "").lower())
+    words = _SUFFIXES.sub(" ", base).split()
+    if len(words) >= 2:
+        pats.append(" ".join(words[:2]))
+    if words and len(words[0]) >= 4 and words[0] not in _GENERIC:
+        pats.append(words[0])
+    compiled = [re.compile(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])", re.I) for p in pats]
+    if len(symbol) >= 3 and symbol.isalpha():
+        compiled.append(re.compile(rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"))  # case-sensitive
+    return compiled
+
+
+def tag_companies(items: list[dict], companies: list[dict]) -> dict[str, list[dict]]:
+    """{symbol: [headlines that name the company]} for the given [{symbol, name}]."""
+    out: dict[str, list[dict]] = {}
+    for c in companies:
+        pats = company_patterns(c.get("name"), c["symbol"])
+        if not pats:
+            continue
+        hits = [i for i in items if any(p.search(i["title"]) for p in pats)]
+        if hits:
+            out[c["symbol"]] = hits
+    return out

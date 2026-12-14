@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <Disclaimer />
             <p className="mt-6 text-xs text-muted">
-              © Nivesh AI · Data: NSE, AMFI, mfapi.in, GDELT · Built for learning, not for trading signals.
+              © Nivesh AI · Data: NSE, AMFI, mfapi.in · News: ET, Mint, Business Standard · Built for learning, not for trading signals.
             </p>
           </div>
         </footer>

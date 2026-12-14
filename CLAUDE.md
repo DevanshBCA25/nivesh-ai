@@ -59,7 +59,7 @@ npm run build
 - [x] v3: NSE Bhavcopy ingest (own DB, split/bonus adjusted), stock health report, beta/volatility
       risk meter, compare stocks. Next for stocks: fundamentals from NSE/BSE result filings
 - [x] v4 (most): premium dark/gold English UI, portfolio tracker (local holdings), screener
-      (`stock_metrics` table), market + company news via GDELT with AI summary. Pending: alerts
+      (`stock_metrics` table), market + company news from publisher RSS feeds with AI summary. Pending: alerts
 - [ ] v5: live prices via broker API
 
 ## Conventions

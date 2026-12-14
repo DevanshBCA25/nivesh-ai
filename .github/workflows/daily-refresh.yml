@@ -47,7 +47,7 @@ jobs:
           FROM_DATE: ${{ github.event.inputs.from_date }}
       - name: Screener metrics
         run: python -m scripts.compute_metrics
-      - name: News headlines (GDELT)
-        run: python -m scripts.ingest_news --top 40
+      - name: News headlines (publisher RSS)
+        run: python -m scripts.ingest_news --top 300
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 10

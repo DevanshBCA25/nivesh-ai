@@ -6,3 +6,4 @@ numpy>=1.26
 pydantic>=2.7
 pydantic-settings>=2.3
 pytest>=8.2
+defusedxml>=0.7

@@ -17,11 +17,11 @@ async def get_news(symbol: str | None = Query(None, max_length=20), summary: boo
         if not re.match(r"^[A-Z0-9&\-]{1,20}$", topic):
             raise HTTPException(status_code=422, detail="Invalid symbol")
     try:
-        items = await run_in_threadpool(get_store().get_news, topic)
+        items = await run_in_threadpool(get_store().get_news, topic, 30)
     except Exception:
         raise HTTPException(status_code=502, detail="Could not load news right now.")
     out = {"topic": topic, "items": items,
-           "attribution": "Headlines via the GDELT Project. Each story links to its original publisher."}
+           "attribution": "Headlines from publisher RSS feeds (The Economic Times, Mint, Business Standard). Each story links to the original article."}
     if summary and items:
         label = "the Indian stock market" if topic == news.MARKET_TOPIC else topic
         out["summary"] = await ai.summarize_headlines(label, [i["title"] for i in items])

@@ -1,48 +1,54 @@
-"""Collect market news + news for the most traded stocks into our DB (run daily).
+"""Collect market and company headlines from publisher RSS feeds into our DB (run daily).
 
-Usage (from backend/): python -m scripts.ingest_news [--top 40]
+Usage (from backend/): python -m scripts.ingest_news [--top 300]
 """
 from __future__ import annotations
 
 import argparse
-import time
 
 import httpx
 
 from app.services import news
 from app.services.stock_store import get_store
 
-GAP_SECONDS = 6  # GDELT asks for at most one request per 5 seconds
-BUDGET_SECONDS = 20 * 60  # stop after 20 minutes so a slow news source never stalls the daily job
+KEEP_DAYS_MARKET = 3
+KEEP_DAYS_COMPANY = 30
+
+
+def merge(old: list[dict], new: list[dict], days: int, keep: int) -> list[dict]:
+    return news.recent(news.dedupe(new + old), days)[:keep]
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--top", type=int, default=40)
+    p.add_argument("--top", type=int, default=300, help="how many most-traded stocks to tag")
     a = p.parse_args()
     store = get_store()
-    topics = [(news.MARKET_TOPIC, news.MARKET_QUERY, "2d")]
-    for s in store.top_symbols(a.top):
-        topics.append((s["symbol"], news.company_query(s.get("name"), s["symbol"]), "7d"))
-    ok = 0
-    started = time.monotonic()
-    with httpx.Client(timeout=20, headers={"User-Agent": "nivesh-ai-news/1.0"}) as c:
-        for i, (topic, query, span) in enumerate(topics):
-            if time.monotonic() - started > BUDGET_SECONDS:
-                print(f"time budget reached, skipping the last {len(topics) - i} topics", flush=True)
-                break
-            if i:
-                time.sleep(GAP_SECONDS)
+
+    items: list[dict] = []
+    with httpx.Client(timeout=20, follow_redirects=True,
+                      headers={"User-Agent": "Mozilla/5.0 (compatible; nivesh-ai-news/2.0)"}) as c:
+        for source, url in news.FEEDS:
             try:
-                items = news.fetch(c, query, span)
-            except Exception as e:
-                print(f"{topic}: failed ({e})", flush=True)
+                r = c.get(url)
+                r.raise_for_status()
+                got = news.parse_feed(r.content, source)
+            except Exception as e:  # one bad feed must not stop the others
+                print(f"{url}: failed ({type(e).__name__}: {e})", flush=True)
                 continue
-            if items:
-                store.save_news(topic, items)
-                ok += 1
-            print(f"{topic}: {len(items)} articles", flush=True)
-    print(f"done: {ok}/{len(topics)} topics saved")
+            print(f"{url}: {len(got)} headlines", flush=True)
+            items += got
+    items = news.dedupe(items)
+    if not items:
+        print("done: no headlines fetched")
+        return
+
+    market = merge(store.get_news(news.MARKET_TOPIC, 60), items, KEEP_DAYS_MARKET, 40)
+    store.save_news(news.MARKET_TOPIC, market)
+    tagged = news.tag_companies(items, store.top_symbols(a.top))
+    for sym, hits in tagged.items():
+        store.save_news(sym, merge(store.get_news(sym, 30), hits, KEEP_DAYS_COMPANY, 20))
+    print(f"done: {len(items)} headlines, {len(market)} in market feed, {len(tagged)} companies tagged")
 
 
 if __name__ == "__main__":
