@@ -1,6 +1,6 @@
 # Browser QA (end-to-end)
 
-Runs 44 checks in a real Chrome against a running app (backend :8000, website :3000).
+Runs 44 checks (Learn check covers all 8 guide charts) in a real Chrome against a running app (backend :8000, website :3000).
 
 ```bash
 cd qa

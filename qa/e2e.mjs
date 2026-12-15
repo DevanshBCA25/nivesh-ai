@@ -337,6 +337,18 @@ await check("Learn guide page", async () => {
   await page.goto(`${BASE}/learn/loans`);
   await page.getByRole("heading", { name: "Loans & EMIs" }).waitFor();
   await page.getByRole("link", { name: "EMI calculator →" }).waitFor();
+  await page.locator("figure .recharts-bar-rectangle").first().waitFor();
+  await page.getByText("Common questions").waitFor();
+  let charts = 0;
+  for (const g of ["banking", "credit-cards", "insurance", "taxes", "investing", "mutual-funds", "stock-market"]) {
+    await page.goto(`${BASE}/learn/${g}`);
+    await page.locator("figure .recharts-surface").first().waitFor({ timeout: 30000 });
+    charts++;
+  }
+  await page.goto(`${BASE}/learn`);
+  const cards = await page.locator('main a[href^="/learn/"] svg').count();
+  if (cards < 8) throw new Error(`only ${cards} guide images`);
+  return `${charts + 1} guide charts, ${cards} images`;
 });
 
 await check("Mobile menu opens and navigates", async () => {

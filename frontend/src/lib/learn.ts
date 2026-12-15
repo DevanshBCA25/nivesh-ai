@@ -1,6 +1,19 @@
-export interface Guide { slug: string; title: string; summary: string; sections: { h: string; p: string[] }[]; tools: { href: string; label: string }[] }
+export interface Guide {
+  slug: string; title: string; summary: string;
+  sections: { h: string; p: string[] }[];
+  tools: { href: string; label: string }[];
+  /** Short facts shown as tiles at the top. */
+  keyNumbers?: { label: string; value: string }[];
+  /** Title and caption of the chart drawn for this guide (see components/GuideChart.tsx). */
+  chart?: { title: string; note: string };
+  example?: { title: string; lines: string[] };
+  dos?: string[];
+  donts?: string[];
+  faq?: { q: string; a: string }[];
+  minutes?: number;
+}
 
-export const GUIDES: Guide[] = [
+const BASE: Guide[] = [
   {
     slug: "banking", title: "Banking basics", summary: "Savings accounts, fixed and recurring deposits, and how your deposits are protected.",
     sections: [
@@ -64,3 +77,130 @@ export const GUIDES: Guide[] = [
     tools: [{ href: "/quiz", label: "Risk profile quiz" }, { href: "/sip", label: "SIP calculator" }, { href: "/calculators?c=goal", label: "Goal planner" }],
   },
 ];
+
+const NEW_GUIDES: Guide[] = [
+  {
+    slug: "mutual-funds", title: "Mutual funds", summary: "What a fund is, the main types, direct vs regular plans and how to read a fund's numbers.",
+    sections: [
+      { h: "What is a mutual fund?", p: ["Many investors pool money and a professional fund manager invests it in shares, bonds or both. You own units; the price of one unit is the NAV (net asset value), published every business day.", "Funds in India are regulated by SEBI, and every scheme publishes its holdings every month."] },
+      { h: "Main types", p: ["Equity funds invest mostly in shares (large cap, mid cap, small cap, flexi cap, sector funds). They can grow more but also fall more.", "Debt funds invest in bonds and money-market papers. Liquid funds suit money you may need soon. Hybrid funds mix both.", "Index funds and ETFs simply copy an index such as the Nifty 50, so their costs are usually low."] },
+      { h: "Direct vs regular plan", p: ["The same fund has two plans. A regular plan pays a commission to a distributor, so its expense ratio is higher. A direct plan has no commission.", "Over 15 to 20 years, a difference of 1% a year in costs adds up to a big gap, as the chart below shows."] },
+      { h: "How to read a fund's numbers", p: ["Look at returns over 3 and 5 years (not just 1 year), how much it fell in bad years (worst fall), volatility and the expense ratio. Compare a fund with its benchmark and with similar funds.", "Every fund has a riskometer from Low to Very High. Our risk score is a separate, data-based view."] },
+      { h: "SIP or lump sum", p: ["A SIP spreads your buying over time, which smooths the effect of ups and downs. A lump sum is fully invested at once. For most salaried people, a SIP fits how income arrives."] },
+    ],
+    tools: [{ href: "/mf", label: "Fund analyzer" }, { href: "/sip", label: "SIP range calculator" }, { href: "/watchlist", label: "Fund watchlist" }],
+  },
+  {
+    slug: "stock-market", title: "Stock market basics", summary: "Shares, exchanges, indices like the Nifty 50, and how to read a price chart.",
+    sections: [
+      { h: "What is a share?", p: ["A share is a small part-ownership of a company. If the company's profits grow over the years, the value of its shares tends to grow too, but prices also move with news, interest rates and mood."] },
+      { h: "Exchanges and indices", p: ["Indian shares trade on the NSE and BSE through a SEBI-registered broker and a demat account. Shares settle in your demat account one working day after the trade (T+1).", "An index tracks a basket of shares. The Nifty 50 follows 50 large NSE companies and the Sensex follows 30 on the BSE. They are a quick way to see how the market is doing."] },
+      { h: "Reading a chart", p: ["A price chart shows the closing price each day. A moving average (like the 50-day or 200-day line) smooths out daily noise so the trend is easier to see. Volume bars show how many shares changed hands.", "Charts show the past. They do not tell you what will happen next."] },
+      { h: "Risk in single stocks", p: ["One company can fall a lot because of its own problems even when the market is fine. Owning many companies, or an index fund, spreads that risk.", "Trading in futures and options (F&O) is high risk. SEBI studies have found that most individual F&O traders lose money."] },
+      { h: "Useful words", p: ["52-week high/low: the highest and lowest price in the past year. Beta: how much a stock has moved compared with the market. Market cap: share price × number of shares. Dividend: part of profit paid out to shareholders."] },
+    ],
+    tools: [{ href: "/markets", label: "Market overview" }, { href: "/charts", label: "Advanced charts" }, { href: "/screener", label: "Stock screener" }],
+  },
+];
+
+/** Extra material per guide: key numbers, a chart, a worked example, do/avoid lists and FAQs. */
+const EXTRA: Record<string, Partial<Guide>> = {
+  banking: {
+    minutes: 5,
+    keyNumbers: [{ label: "Deposit insurance (DICGC)", value: "₹5 lakh" }, { label: "Emergency fund", value: "3–6 months" }, { label: "FD compounding", value: "Quarterly" }],
+    chart: { title: "₹1 lakh left for 10 years at different rates", note: "Rates are examples, compounded quarterly. Actual bank rates change; check your bank." },
+    example: { title: "Worked example", lines: ["₹1,00,000 in an FD at 7% a year for 5 years, compounded quarterly.", "Maturity value ≈ ₹1,41,478. Interest earned ≈ ₹41,478.", "This interest is added to your income and taxed at your slab rate."] },
+    dos: ["Keep your emergency fund where you can reach it in a day.", "Add a nominee to every account and FD.", "Use the bank's official app or website, typed by hand."],
+    donts: ["Don't share OTP, PIN or CVV with anyone, including 'bank staff' on a call.", "Don't keep very large sums in one bank above the ₹5 lakh insurance cover.", "Don't break an FD early without checking the penalty."],
+    faq: [
+      { q: "Is a savings account enough for my savings?", a: "It is ideal for daily money and the emergency fund. For money you won't need for years, its low interest often does not beat inflation." },
+      { q: "FD or RD?", a: "An FD suits a lump sum you already have. An RD suits a fixed amount you can save each month." },
+    ],
+  },
+  loans: {
+    minutes: 6,
+    keyNumbers: [{ label: "Safe EMI limit (rule of thumb)", value: "≤ 40% of pay" }, { label: "Prepayment fee, floating home loan", value: "₹0" }, { label: "Example EMI ₹30 L, 20 yr, 8.5%", value: "₹26,035" }],
+    chart: { title: "₹30 lakh home loan at 8.5% for 20 years: where each year's EMIs go", note: "Calculated with the standard EMI formula. Early years are mostly interest." },
+    example: { title: "Tenure changes the total cost", lines: ["₹30 lakh at 8.5%: 20 years → EMI ₹26,035, total interest ≈ ₹32.5 lakh.", "Same loan over 15 years → EMI ₹29,542, total interest ≈ ₹23.2 lakh.", "A ₹3,500 higher EMI saves about ₹9.3 lakh of interest."] },
+    dos: ["Compare the APR and all fees, not only the interest rate.", "Prepay in the early years when possible.", "Check your credit report before applying."],
+    donts: ["Don't stretch the tenure just to get a lower EMI.", "Don't take a loan to invest in shares.", "Don't miss EMIs; it hurts your credit score for years."],
+    faq: [
+      { q: "Reduce EMI or reduce tenure after prepaying?", a: "Reducing the tenure usually saves more interest. Reducing the EMI eases monthly cash flow." },
+      { q: "Is a personal loan a good idea?", a: "It is quick but costly. Use it only for real needs, for the shortest tenure you can manage." },
+    ],
+  },
+  "credit-cards": {
+    minutes: 5,
+    keyNumbers: [{ label: "Typical card interest", value: "36–45% a year" }, { label: "Healthy limit use", value: "< 30%" }, { label: "Credit score range", value: "300–900" }],
+    chart: { title: "₹50,000 card balance: paying only the minimum vs ₹5,000 a month", note: "Example with 3.5% monthly interest and a 5% minimum due, no new spending and taxes ignored." },
+    example: { title: "The minimum-due trap", lines: ["Paying only the 5% minimum takes about 11 years to clear ₹50,000 and costs about ₹1.41 lakh in total.", "Paying ₹5,000 a month clears it in about 13 months for about ₹62,600.", "Paying the full bill every month costs nothing extra."] },
+    dos: ["Pay the full amount by the due date, ideally by auto-debit.", "Keep usage well below your limit.", "Check every statement for charges you don't recognise."],
+    donts: ["Don't withdraw cash on a credit card; interest starts the same day.", "Don't apply for many cards at once.", "Don't treat the limit as extra income."],
+    faq: [
+      { q: "Do card EMIs cost money?", a: "Many 'no-cost EMI' offers add a processing fee or remove a discount. Check the total you will pay." },
+      { q: "Does closing an old card hurt my score?", a: "It can, because it reduces your total available credit and the age of your accounts." },
+    ],
+  },
+  insurance: {
+    minutes: 5,
+    keyNumbers: [{ label: "Term cover (rule of thumb)", value: "10–15× income" }, { label: "Free-look period", value: "Usually 30 days" }, { label: "Buy first", value: "Health + term" }],
+    chart: { title: "Term cover suggested by the 10× and 15× income rule", note: "A starting point only. Add loans and big goals, subtract savings you already have." },
+    example: { title: "Worked example", lines: ["Yearly income ₹10 lakh → cover of ₹1 crore to ₹1.5 crore by the rule of thumb.", "Add an outstanding home loan of ₹30 lakh → about ₹1.3 crore to ₹1.8 crore.", "Health cover is separate: a family in a big city often needs more than a small company policy."] },
+    dos: ["Disclose health history and habits honestly.", "Tell your family where the policy papers are.", "Review cover after marriage, a child or a home loan."],
+    donts: ["Don't buy insurance mainly as an investment.", "Don't rely only on your employer's health cover.", "Don't let a policy lapse by missing renewal."],
+    faq: [
+      { q: "Is a term plan money wasted if nothing happens?", a: "It works like any insurance: you pay for protection. Its low cost is what makes a large cover affordable." },
+      { q: "What is a waiting period?", a: "Time after buying a health policy before some illnesses (often existing ones) are covered. Read it before you buy." },
+    ],
+  },
+  taxes: {
+    minutes: 6,
+    keyNumbers: [{ label: "New regime, tax-free up to (salaried)", value: "₹12.75 lakh" }, { label: "80C limit (old regime)", value: "₹1.5 lakh" }, { label: "Equity LTCG rate (above ₹1.25 L)", value: "12.5%" }],
+    chart: { title: "Tax under the new vs the old regime (salaried, FY 2026-27)", note: "Old regime assumes ₹2 lakh of deductions (80C + 80D). Includes 4% cess, no surcharge. Use the tax calculator for your own numbers." },
+    example: { title: "Worked example", lines: ["Salary ₹12 lakh → after the ₹75,000 standard deduction, taxable income is ₹11.25 lakh: no tax in the new regime because of the rebate.", "Salary ₹20 lakh → the new regime is usually lower unless your deductions are large.", "Equity shares and equity funds held over 12 months: 12.5% on gains above ₹1.25 lakh a year. Held 12 months or less: 20%."] },
+    dos: ["Compare both regimes every year before filing.", "Check AIS and Form 26AS for income you may have missed.", "Keep proofs of deductions for the old regime."],
+    donts: ["Don't buy a product only for a tax deduction.", "Don't miss the filing due date.", "Don't ignore interest income from FDs and savings accounts."],
+    faq: [
+      { q: "Can I switch regimes?", a: "Salaried people can choose every year when filing. People with business income have limited switches." },
+      { q: "Is PPF interest taxable?", a: "No. PPF deposits (old regime, under 80C), interest and maturity are tax-free." },
+    ],
+  },
+  investing: {
+    minutes: 6,
+    keyNumbers: [{ label: "Rule of 72 at 12%", value: "Doubles in ~6 yrs" }, { label: "₹5,000 SIP, 30 yrs, 12%", value: "≈ ₹1.76 Cr" }, { label: "Amount you put in", value: "₹18 lakh" }],
+    chart: { title: "₹5,000 a month for 30 years at different yearly returns", note: "Illustration with fixed rates. Real returns go up and down each year and are not guaranteed." },
+    example: { title: "Starting early matters", lines: ["₹5,000 a month for 30 years at 12% grows to about ₹1.76 crore (₹18 lakh put in).", "The same SIP for 20 years grows to about ₹50 lakh.", "The extra 10 years add about ₹1.26 crore, mostly from compounding."] },
+    dos: ["Match each goal with a time horizon and a risk level.", "Diversify across asset types.", "Review once or twice a year, not every day."],
+    donts: ["Don't invest money you need within a year in equity.", "Don't chase last year's best performer.", "Don't trust anyone who promises guaranteed high returns."],
+    faq: [
+      { q: "How much should I invest?", a: "First build an emergency fund and buy insurance. Then a common habit is to invest a fixed share of income every month and raise it with each pay rise." },
+      { q: "What if the market falls?", a: "Falls are normal. Long-term investors often keep their SIPs going; money needed soon should not be in equity at all." },
+    ],
+  },
+  "mutual-funds": {
+    minutes: 6,
+    keyNumbers: [{ label: "Minimum SIP (many funds)", value: "₹100–₹500" }, { label: "NAV published", value: "Every business day" }, { label: "Holdings disclosed", value: "Monthly" }],
+    chart: { title: "₹10 lakh for 20 years: low-cost vs high-cost fund", note: "Both earn 12% a year before costs; one charges 0.5% a year, the other 1.5%. Illustration only." },
+    example: { title: "Cost difference over 20 years", lines: ["At 12% before costs, ₹10 lakh with a 0.5% yearly cost grows to about ₹88 lakh.", "With a 1.5% yearly cost it grows to about ₹74 lakh.", "That ₹14 lakh gap comes only from a 1% difference in cost."] },
+    dos: ["Read the scheme's category, benchmark and riskometer.", "Prefer direct plans if you can pick funds yourself.", "Look at 3 and 5-year numbers and the worst fall."],
+    donts: ["Don't buy a fund because of a 1-year return alone.", "Don't own many funds that hold the same stocks.", "Don't confuse a high NAV with an expensive fund."],
+    faq: [
+      { q: "Is a fund with a lower NAV cheaper?", a: "No. NAV only depends on when the fund started and how it grew. ₹10,000 buys the same value either way." },
+      { q: "What is an exit load?", a: "A small fee some funds charge if you sell within a set time, often 1 year for equity funds." },
+    ],
+  },
+  "stock-market": {
+    minutes: 6,
+    keyNumbers: [{ label: "Settlement", value: "T+1" }, { label: "Nifty 50", value: "50 large companies" }, { label: "Market hours", value: "9:15 AM–3:30 PM" }],
+    chart: { title: "Nifty 50 ETF (NIFTYBEES): real daily closing prices", note: "From NSE end-of-day data in our database. Past moves are not a forecast." },
+    example: { title: "Reading the numbers", lines: ["If a stock's beta is 1.3, it has tended to move about 1.3% when the market moved 1%.", "If it is 20% below its 52-week high, it has fallen that much from its best price of the past year.", "Neither number says whether the stock will rise or fall next."] },
+    dos: ["Use only SEBI-registered brokers and check your contract notes.", "Learn with small amounts and index funds first.", "Keep a record of why you bought something."],
+    donts: ["Don't follow 'sure-shot tips' on social media or chat groups.", "Don't trade F&O without understanding how losses can exceed your money.", "Don't put all your savings in one stock."],
+    faq: [
+      { q: "What is a demat account?", a: "An electronic account that holds your shares, run by NSDL or CDSL through your broker." },
+      { q: "Is the Sensex the same as the Nifty?", a: "Both track large Indian companies. The Sensex follows 30 on the BSE, the Nifty 50 follows 50 on the NSE." },
+    ],
+  },
+};
+
+export const GUIDES: Guide[] = [...BASE, ...NEW_GUIDES].map((g) => ({ ...g, ...EXTRA[g.slug] }));

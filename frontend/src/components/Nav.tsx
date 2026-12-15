@@ -47,6 +47,8 @@ export const MENUS: { label: string; items: Item[] }[] = [
     { href: "/learn/insurance", label: "Insurance" },
     { href: "/learn/taxes", label: "Taxes" },
     { href: "/learn/investing", label: "Investing basics" },
+    { href: "/learn/mutual-funds", label: "Mutual funds" },
+    { href: "/learn/stock-market", label: "Stock market basics" },
   ] },
 ];
 
