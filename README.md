@@ -1,89 +1,88 @@
+<div align="center">
+
 # Nivesh AI
 
-Free, **educational** analysis of Indian mutual funds, SIPs and stocks, in plain English.
-Not investment advice (see the SEBI rules in `CLAUDE.md`). Live: https://nivesh-ai-ten.vercel.app
+**Clear, data-driven research for Indian investors: mutual funds, SIPs and stocks, explained in plain English.**
+
+[![Live site](https://img.shields.io/badge/Live-nivesh--ai--ten.vercel.app-6366f1?style=for-the-badge)](https://nivesh-ai-ten.vercel.app)
+[![API docs](https://img.shields.io/badge/API-docs-10b981?style=for-the-badge)](https://nivesh-ai-api.onrender.com/docs)
+[![CI](https://github.com/DevanshBCA25/nivesh-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/DevanshBCA25/nivesh-ai/actions/workflows/ci.yml)
+
+🌐 **Live:** https://nivesh-ai-ten.vercel.app · ⚙️ **API:** https://nivesh-ai-api.onrender.com/docs
+
+</div>
+
+> **Education only, not investment advice.** Nivesh AI is not a SEBI-registered investment adviser or research analyst.
+> It shows data, risk scores and historical ranges. It never says buy, sell or hold, and never promises returns.
+
+![Home page](docs/screenshots/home.png)
 
 ## Features
-- **Risk-profile quiz** (7 questions): Conservative / Moderate / Aggressive
-- **Mutual fund analyzer**: 1/3/5-year returns, volatility, worst fall, Sharpe ratio, risk meter,
-  historical rolling-return range, NAV chart, watchlist (sign-in)
-- **SIP goal calculator**: weak / average / strong range from a fund's own past data, step-up, goal planner
-- **Stock health report** (own NSE bhavcopy database, split/bonus adjusted): returns vs Nifty 50, beta,
-  volatility, 52-week range, strengths and points to watch, company news
-- **Compare** 2-5 stocks, **Screener** (filters + sort over every NSE stock),
-  **Portfolio tracker** (holdings stay in the browser), **Market news** with AI summary (publisher RSS feeds)
-- **AI explanations** (Gemini free tier, then Groq, then a rule-based fallback), always filtered for advice words
 
-### Stock data bharne ke steps (ek baar)
-```bash
-cd backend
-.venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
-python -m scripts.ingest_nse --from 2023-12-01   # ~3 saal ka data, 20-30 minute
+| Area | What you get |
+|---|---|
+| **Markets** | Nifty and sector indices with 1-year trends, gainers / losers / most active, market breadth donut, sector bar chart, all NSE indices (1D–5Y), ETFs, gold & silver, G-Sec bonds, currencies with converter |
+| **Stocks** | Health report for any NSE stock: returns vs Nifty 50, beta, volatility, worst fall, 52-week range, risk meter, strengths and points to watch, advanced chart (moving averages, volume, Nifty overlay), company news |
+| **Mutual funds** | Analyzer for every AMFI scheme: 1/3/5-year returns, volatility, Sharpe ratio, worst fall, rolling-return range, NAV chart, fund watchlist |
+| **Tools** | Stock screener, compare up to 5 stocks, SIP range calculator from real fund history, 10 calculators (EMI, FD, RD, PPF, tax FY 2026-27, retirement, goal, inflation, CAGR, lump sum), risk-profile quiz |
+| **My money** | Portfolio tracker, multiple stock watchlists, **paper trading** with ₹10 lakh of virtual money |
+| **Learn** | 8 illustrated guides with charts, worked examples, FAQs, quizzes, progress and badges |
+| **Everywhere** | AI explanations in plain English, bright 3D design with page transitions, Hindi toggle, mobile friendly, [how we work](https://nivesh-ai-ten.vercel.app/about) page with every formula |
+
+<table>
+<tr><td><img src="docs/screenshots/markets.png" alt="Markets"/></td><td><img src="docs/screenshots/stock.png" alt="Stock report"/></td></tr>
+<tr><td><img src="docs/screenshots/learn.png" alt="Learn guide"/></td><td><img src="docs/screenshots/paper.png" alt="Paper trading"/></td></tr>
+<tr><td><img src="docs/screenshots/screener.png" alt="Screener"/></td><td align="center"><img src="docs/screenshots/mobile.png" alt="Mobile" width="45%"/></td></tr>
+</table>
+
+## How it works
+
 ```
-Supabase keys `backend/.env` mein hain to data Supabase mein jaayega, warna laptop pe
-`backend/data/market.db` mein. Uske baad roz ka data GitHub Actions khud laata hai
-(agar NSE GitHub ko block kare to roz shaam 7 baje ke baad `python -m scripts.ingest_nse` chala lo).
+NSE bhavcopy + AMFI NAV ──► GitHub Actions (daily, 11 PM IST) ──► Supabase Postgres
+                                                                    │
+Browser ──► Next.js on Vercel ──► /api/x (CDN cache, 30 min) ──► FastAPI on Render ──► Gemini (AI text)
+```
 
-Supabase free plan mein 500 MB jagah hai; 3 saal ka data lagbhag 250-300 MB leta hai.
-Pehle se bana Supabase hai to `supabase/schema.sql` dobara poora run karo (safe hai).
+- **Fast by design:** read-only API answers are cached on Vercel's CDN and in the browser, the most-used pages are preloaded, and AI text loads after the numbers.
+- **Own data:** stock prices come from NSE's end-of-day files (split and bonus adjusted) stored in our database; fund NAVs from AMFI.
+- **Tested:** backend `pytest` suite, calculator and paper-trading unit tests, and a 49-check browser QA suite (`qa/e2e.mjs`).
 
-## v2 mein kya naya hai
-- **Login** email link se (password nahi), Supabase Auth
-- **Quiz result** account mein save hota hai, Account page pe history
-- **Watchlist**: fund page pe "Watchlist mein daalo", Watchlist page pe sabka return aur risk ek saath
+## Tech stack
 
-### Login chalu karne ke steps (ek baar)
-1. supabase.com pe free project banao (region: Mumbai).
-2. **SQL Editor** → `supabase/schema.sql` ka poora content paste karke **Run**.
-3. **Project Settings → API**: "Project URL" aur "publishable / anon" key copy karo.
-4. `frontend/.env.local` mein daalo:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=xxxx
-   ```
-5. **Authentication → URL Configuration**: Site URL `http://localhost:3000`, aur Redirect URLs mein
-   `http://localhost:3000/**` add karo (website live hone pe Vercel URL bhi).
-6. Frontend restart karo (`npm run dev`). Ab menu mein "Login" dikhega.
+**Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4, Recharts · **Backend:** FastAPI, pandas, numpy ·
+**Data & auth:** Supabase (Postgres + Auth) · **AI:** Gemini (Groq fallback) · **Hosting:** Vercel + Render · **Jobs:** GitHub Actions. All on free tiers.
 
-Supabase keys na hon to bhi app chalta hai, bas Login/Watchlist chhup jaate hain.
+## Run locally
 
-## Local pe chalao
 ```bash
-# 1. Backend
+# Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env          # keys optional hain
-uvicorn app.main:app --reload # http://localhost:8000/docs
-pytest -q                     # tests
+cp .env.example .env            # keys are optional
+uvicorn app.main:app --reload   # http://localhost:8000/docs
+pytest -q
 
-# 2. Frontend (naya terminal)
+# Frontend (new terminal)
 cd frontend
 npm install
 cp .env.example .env.local
-npm run dev                   # http://localhost:3000
+npm run dev                     # http://localhost:3000
+npm test                        # calculator + paper trading tests
 ```
 
-## Aapko ye free accounts khud banane hain
-| Kya | Kahan | Kya milega | Kahan daalna hai |
-|---|---|---|---|
-| GitHub | github.com | Code + daily cron | already hai |
-| Gemini API key | aistudio.google.com → Get API key | `GEMINI_API_KEY` | backend `.env` / Render |
-| Groq (backup AI, optional) | console.groq.com → API Keys | `GROQ_API_KEY` | backend `.env` / Render |
-| Supabase | supabase.com → New project | Project URL, anon key, service_role key | SQL editor mein `supabase/schema.sql` chalao. URL + service_role → GitHub repo Secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). URL + anon → Vercel env |
-| Upstash Redis | upstash.com → Create Redis DB | REST URL + token | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (Render) |
-| Render | render.com → New → Blueprint → is repo ko chuno | Backend URL (`https://...onrender.com`) | `render.yaml` sab set kar dega; keys Render dashboard mein daalo |
-| Vercel | vercel.com → Import repo → Root directory `frontend` | Website URL | env `NEXT_PUBLIC_API_URL` = Render URL. Phir Render mein `CORS_ORIGINS` = Vercel URL |
-
-**Kabhi bhi** `.env` ya service_role key GitHub pe commit mat karna.
-
-## Website live karna
-Poore steps: [DEPLOY.md](DEPLOY.md)
+Fill the local stock database once with `python -m scripts.ingest_nse --from 2025-09-01` (inside `backend`).
+Deployment steps are in [DEPLOY.md](DEPLOY.md). A step-by-step setup guide in Hinglish is in [docs/SETUP_HINGLISH.md](docs/SETUP_HINGLISH.md).
 
 ## Data sources
-- AMFI daily NAV (`NAVAll.txt`) → apna database (daily job)
-- NAV history: mfapi.in (free)
-- Aage: NSE Bhavcopy (stocks EOD), Angel One / Upstox API (live prices)
 
-## Aage kya (roadmap)
-`CLAUDE.md` mein roadmap hai. Claude Code mein bolo: "CLAUDE.md padho aur v2 (Supabase login + watchlist) banao".
+NSE (bhavcopy, index closes) · AMFI and mfapi.in (NAVs) · ECB via Frankfurter (currencies) ·
+Economic Times, Mint and Business Standard RSS (headlines link to the publisher).
+
+## Disclaimer
+
+Investments in securities markets and mutual funds are subject to market risks. Read all scheme-related documents carefully.
+Past returns do not guarantee future returns. Please consult a SEBI-registered adviser before investing.
+
+---
+Made by [Devansh Singhal](https://github.com/DevanshBCA25).
