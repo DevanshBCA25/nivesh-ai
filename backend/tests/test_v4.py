@@ -204,3 +204,12 @@ def test_eur_base_conversion_keeps_precision():
     _, rows, _ = markets.fx_table(out)
     by = {r["code"]: r["inr"] for r in rows}
     assert abs(by["EUR"] - 100.37) < 1e-9 and abs(by["USD"] - 100.37 / 1.0861) < 1e-9
+
+
+def test_health_supports_head_for_uptime_pingers():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    assert c.get("/health").json() == {"ok": True}
+    r = c.head("/health")
+    assert r.status_code == 200 and r.content == b""

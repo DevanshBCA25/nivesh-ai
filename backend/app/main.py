@@ -27,7 +27,7 @@ app.include_router(screener.router)
 app.include_router(portfolio.router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return {"ok": True}
 
