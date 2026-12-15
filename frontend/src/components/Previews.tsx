@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChangePill, price } from "@/components/QuoteTable";
 import { RiskBadge } from "@/components/RiskMeter";
 import { Skeleton } from "@/components/ui";
+import { T } from "@/lib/i18n";
 import { useApi, type Quote, type RiskLevel } from "@/lib/api";
 import { pct, tone } from "@/lib/format";
 
@@ -18,7 +19,7 @@ export interface FundSummary {
 function PreviewGrid({ children, title }: { children: React.ReactNode; title?: string }) {
   return (
     <section>
-      {title && <div className="eyebrow mb-3">{title}</div>}
+      {title && <div className="eyebrow mb-3"><T>{title}</T></div>}
       <div className="stagger grid gap-4 sm:grid-cols-3">{children}</div>
     </section>
   );

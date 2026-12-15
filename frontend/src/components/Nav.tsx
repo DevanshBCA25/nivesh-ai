@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import AuthButton from "./AuthButton";
 import { warmFor } from "@/lib/prefetch";
+import { LangToggle, T } from "@/lib/i18n";
 import WarmUp from "./WarmUp";
 
 type Item = { href: string; label: string; hint?: string };
@@ -35,6 +36,8 @@ export const MENUS: { label: string; items: Item[] }[] = [
     { href: "/markets/currencies#converter", label: "Currency converter" },
     { href: "/sip", label: "SIP calculator" },
     { href: "/quiz", label: "Risk profile quiz" },
+    { href: "/paper", label: "Paper trading", hint: "Practise with ₹10 lakh of virtual money" },
+    { href: "/about", label: "How we work", hint: "Data sources and formulas" },
   ] },
   { label: "Personal Finance", items: [
     { href: "/portfolio", label: "My Money", hint: "Portfolio tracker" },
@@ -68,37 +71,41 @@ export default function Nav() {
             {MENUS.map((m) => (
               <div key={m.label} className="group relative">
                 <button className="flex items-center gap-1 rounded-lg px-3 py-2 text-cream/85 transition group-hover:text-gold-light group-focus-within:text-gold-light">
-                  {m.label}<span className="text-[10px] opacity-60">▾</span>
+                  <T>{m.label}</T><span className="text-[10px] opacity-60">▾</span>
                 </button>
                 <div className="invisible absolute left-0 top-full w-72 pt-2 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                   <div className="menu-pop rounded-2xl border border-line bg-white/95 p-2 shadow-2xl shadow-indigo-500/10 backdrop-blur-xl">
                     {m.items.map((i) => (
                       <Link key={i.href} href={i.href} onMouseEnter={() => warmFor(i.href)} onFocus={() => warmFor(i.href)} className="block rounded-lg px-3 py-2 transition hover:bg-gold/10">
-                        <div className="text-cream">{i.label}</div>
-                        {i.hint && <div className="text-xs text-muted">{i.hint}</div>}
+                        <div className="text-cream"><T>{i.label}</T></div>
+                        {i.hint && <div className="text-xs text-muted"><T>{i.hint}</T></div>}
                       </Link>
                     ))}
                   </div>
                 </div>
               </div>
             ))}
-            <Link href="/watchlists" onMouseEnter={() => warmFor("/watchlists")} className="rounded-lg px-3 py-2 text-cream/85 hover:text-gold-light">Watchlists</Link>
+            <Link href="/watchlists" onMouseEnter={() => warmFor("/watchlists")} className="rounded-lg px-3 py-2 text-cream/85 hover:text-gold-light"><T>Watchlists</T></Link>
+            <div className="ml-1"><LangToggle /></div>
             <div className="ml-2"><AuthButton /></div>
           </div>
 
-          <button className="rounded-lg border border-line px-3 py-2 text-sm text-cream lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "Close" : "Menu"}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <LangToggle />
+            <button className="rounded-lg border border-line px-3 py-2 text-sm text-cream" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? <T>Close</T> : <T>Menu</T>}
+            </button>
+          </div>
         </nav>
 
         {open && (
           <div className="max-h-[75vh] overflow-y-auto border-t border-line px-4 pb-6 lg:hidden">
             {MENUS.map((m) => (
               <div key={m.label} className="mt-4">
-                <div className="eyebrow">{m.label}</div>
+                <div className="eyebrow"><T>{m.label}</T></div>
                 <div className="mt-2 grid grid-cols-2 gap-1">
                   {m.items.map((i) => (
-                    <Link key={i.href} href={i.href} onClick={() => setOpen(false)} className="rounded-lg px-2 py-2 text-sm text-cream/90 hover:bg-gold/10">{i.label}</Link>
+                    <Link key={i.href} href={i.href} onClick={() => setOpen(false)} className="rounded-lg px-2 py-2 text-sm text-cream/90 hover:bg-gold/10"><T>{i.label}</T></Link>
                   ))}
                 </div>
               </div>

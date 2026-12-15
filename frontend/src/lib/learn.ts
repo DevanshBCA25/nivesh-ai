@@ -11,6 +11,8 @@ export interface Guide {
   donts?: string[];
   faq?: { q: string; a: string }[];
   minutes?: number;
+  /** Three quick questions at the end of the guide. `answer` is the index of the right option. */
+  quiz?: { q: string; options: string[]; answer: number; why: string }[];
 }
 
 const BASE: Guide[] = [
@@ -106,6 +108,11 @@ const NEW_GUIDES: Guide[] = [
 /** Extra material per guide: key numbers, a chart, a worked example, do/avoid lists and FAQs. */
 const EXTRA: Record<string, Partial<Guide>> = {
   banking: {
+    quiz: [
+      { q: "How much of your bank deposits does DICGC insure, per bank?", options: ["₹1 lakh", "₹5 lakh", "₹10 lakh", "All of it"], answer: 1, why: "DICGC covers up to ₹5 lakh per depositor per bank, principal and interest together." },
+      { q: "Where should an emergency fund usually be kept?", options: ["Small-cap fund", "Somewhere you can reach in a day, like savings or a liquid fund", "Gold jewellery", "A 5-year FD you cannot break"], answer: 1, why: "Emergencies need money fast and without a big loss." },
+      { q: "How is FD interest taxed?", options: ["Tax-free", "Flat 10%", "Added to income and taxed at your slab rate", "Only taxed above ₹10 lakh"], answer: 2, why: "FD interest is part of your income and taxed at your slab." },
+    ],
     minutes: 5,
     keyNumbers: [{ label: "Deposit insurance (DICGC)", value: "₹5 lakh" }, { label: "Emergency fund", value: "3–6 months" }, { label: "FD compounding", value: "Quarterly" }],
     chart: { title: "₹1 lakh left for 10 years at different rates", note: "Rates are examples, compounded quarterly. Actual bank rates change; check your bank." },
@@ -118,6 +125,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   loans: {
+    quiz: [
+      { q: "In the first years of a home loan, most of each EMI pays…", options: ["Principal", "Interest", "Insurance", "Processing fee"], answer: 1, why: "Interest is charged on the large balance, so early EMIs are mostly interest." },
+      { q: "What happens when you choose a longer tenure?", options: ["EMI and total interest both fall", "EMI falls but total interest rises", "Nothing changes", "EMI rises"], answer: 1, why: "Lower EMI, but you pay interest for more years." },
+      { q: "Can a bank charge a prepayment penalty on an individual's floating-rate home loan?", options: ["Yes, 2%", "Yes, 5%", "No", "Only after 5 years"], answer: 2, why: "RBI rules do not allow it for individual floating-rate home loans." },
+    ],
     minutes: 6,
     keyNumbers: [{ label: "Safe EMI limit (rule of thumb)", value: "≤ 40% of pay" }, { label: "Prepayment fee, floating home loan", value: "₹0" }, { label: "Example EMI ₹30 L, 20 yr, 8.5%", value: "₹26,035" }],
     chart: { title: "₹30 lakh home loan at 8.5% for 20 years: where each year's EMIs go", note: "Calculated with the standard EMI formula. Early years are mostly interest." },
@@ -130,6 +142,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   "credit-cards": {
+    quiz: [
+      { q: "You pay only the minimum due. What happens?", options: ["No interest", "Interest on the unpaid balance, and new purchases lose the free period", "Your limit doubles", "The bank waives the rest"], answer: 1, why: "Interest of about 3–3.75% a month applies and the interest-free period is lost." },
+      { q: "A healthy credit-limit usage is roughly…", options: ["Under 30%", "About 70%", "100%", "It doesn't matter"], answer: 0, why: "Low usage shows you are not dependent on credit." },
+      { q: "Credit scores in India range from…", options: ["0 to 100", "300 to 900", "1 to 10", "500 to 1000"], answer: 1, why: "CIBIL and other bureaus use 300–900." },
+    ],
     minutes: 5,
     keyNumbers: [{ label: "Typical card interest", value: "36–45% a year" }, { label: "Healthy limit use", value: "< 30%" }, { label: "Credit score range", value: "300–900" }],
     chart: { title: "₹50,000 card balance: paying only the minimum vs ₹5,000 a month", note: "Example with 3.5% monthly interest and a 5% minimum due, no new spending and taxes ignored." },
@@ -142,6 +159,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   insurance: {
+    quiz: [
+      { q: "Why is term insurance cheap for a large cover?", options: ["It pays only on death during the term, with no maturity value", "The government pays half", "It covers only accidents", "It is a savings plan"], answer: 0, why: "Pure protection with nothing paid back at the end keeps the premium low." },
+      { q: "A common starting point for term cover is…", options: ["1× yearly income", "10–15× yearly income", "₹1 lakh", "Your monthly salary"], answer: 1, why: "Then adjust for loans, goals and savings." },
+      { q: "A common reason for claim rejection is…", options: ["Paying the premium early", "Not disclosing health history", "Having a nominee", "Buying online"], answer: 1, why: "Be honest on the proposal form." },
+    ],
     minutes: 5,
     keyNumbers: [{ label: "Term cover (rule of thumb)", value: "10–15× income" }, { label: "Free-look period", value: "Usually 30 days" }, { label: "Buy first", value: "Health + term" }],
     chart: { title: "Term cover suggested by the 10× and 15× income rule", note: "A starting point only. Add loans and big goals, subtract savings you already have." },
@@ -154,6 +176,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   taxes: {
+    quiz: [
+      { q: "Under the new regime (FY 2026-27), a salaried person pays no tax up to a salary of about…", options: ["₹7 lakh", "₹10 lakh", "₹12.75 lakh", "₹15 lakh"], answer: 2, why: "₹12 lakh after rebate plus the ₹75,000 standard deduction." },
+      { q: "The 80C deduction limit in the old regime is…", options: ["₹50,000", "₹1 lakh", "₹1.5 lakh", "₹2.5 lakh"], answer: 2, why: "80C covers PPF, ELSS, EPF and more, up to ₹1.5 lakh." },
+      { q: "Long-term gains on equity shares above ₹1.25 lakh a year are taxed at…", options: ["0%", "10%", "12.5%", "30%"], answer: 2, why: "12.5% for shares and equity funds held over 12 months." },
+    ],
     minutes: 6,
     keyNumbers: [{ label: "New regime, tax-free up to (salaried)", value: "₹12.75 lakh" }, { label: "80C limit (old regime)", value: "₹1.5 lakh" }, { label: "Equity LTCG rate (above ₹1.25 L)", value: "12.5%" }],
     chart: { title: "Tax under the new vs the old regime (salaried, FY 2026-27)", note: "Old regime assumes ₹2 lakh of deductions (80C + 80D). Includes 4% cess, no surcharge. Use the tax calculator for your own numbers." },
@@ -166,6 +193,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   investing: {
+    quiz: [
+      { q: "By the rule of 72, money growing at 12% a year doubles in about…", options: ["3 years", "6 years", "12 years", "24 years"], answer: 1, why: "72 ÷ 12 = 6." },
+      { q: "Money you need within a year is usually best kept in…", options: ["Small-cap stocks", "Low-risk options like savings, FD or liquid funds", "Crypto", "F&O"], answer: 1, why: "Short goals cannot wait for markets to recover." },
+      { q: "What does diversification do?", options: ["Guarantees profit", "Reduces the damage from any single fall", "Removes all risk", "Increases fees"], answer: 1, why: "It spreads risk; it doesn't remove it." },
+    ],
     minutes: 6,
     keyNumbers: [{ label: "Rule of 72 at 12%", value: "Doubles in ~6 yrs" }, { label: "₹5,000 SIP, 30 yrs, 12%", value: "≈ ₹1.76 Cr" }, { label: "Amount you put in", value: "₹18 lakh" }],
     chart: { title: "₹5,000 a month for 30 years at different yearly returns", note: "Illustration with fixed rates. Real returns go up and down each year and are not guaranteed." },
@@ -178,6 +210,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   "mutual-funds": {
+    quiz: [
+      { q: "What is NAV?", options: ["A fund's rating", "The price of one unit of the fund", "The fund manager's fee", "The minimum SIP"], answer: 1, why: "NAV = value of the fund's holdings ÷ units, published every business day." },
+      { q: "Direct plans cost less than regular plans because…", options: ["They hold different stocks", "They pay no distributor commission", "They are newer", "They are guaranteed"], answer: 1, why: "Same portfolio, lower expense ratio." },
+      { q: "Is a fund with a lower NAV cheaper to buy?", options: ["Yes, always", "No, NAV level doesn't make a fund cheap or costly", "Only for index funds", "Only in a SIP"], answer: 1, why: "₹10,000 buys ₹10,000 of value at any NAV." },
+    ],
     minutes: 6,
     keyNumbers: [{ label: "Minimum SIP (many funds)", value: "₹100–₹500" }, { label: "NAV published", value: "Every business day" }, { label: "Holdings disclosed", value: "Monthly" }],
     chart: { title: "₹10 lakh for 20 years: low-cost vs high-cost fund", note: "Both earn 12% a year before costs; one charges 0.5% a year, the other 1.5%. Illustration only." },
@@ -190,6 +227,11 @@ const EXTRA: Record<string, Partial<Guide>> = {
     ],
   },
   "stock-market": {
+    quiz: [
+      { q: "Shares bought on NSE reach your demat account…", options: ["Same minute", "One working day after the trade (T+1)", "After a week", "After a month"], answer: 1, why: "India moved to T+1 settlement." },
+      { q: "The Nifty 50 tracks…", options: ["50 large NSE companies", "All BSE stocks", "50 mutual funds", "Gold prices"], answer: 0, why: "It is the NSE's main large-company index." },
+      { q: "A beta of 1.3 means the stock has tended to…", options: ["Never fall", "Move about 1.3% when the market moved 1%", "Pay 1.3% dividend", "Be 30% cheaper"], answer: 1, why: "Beta measures movement relative to the market." },
+    ],
     minutes: 6,
     keyNumbers: [{ label: "Settlement", value: "T+1" }, { label: "Nifty 50", value: "50 large companies" }, { label: "Market hours", value: "9:15 AM–3:30 PM" }],
     chart: { title: "Nifty 50 ETF (NIFTYBEES): real daily closing prices", note: "From NSE end-of-day data in our database. Past moves are not a forecast." },

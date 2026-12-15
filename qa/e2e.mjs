@@ -395,8 +395,62 @@ await check("Going back to a page does not fetch its data again", async () => {
   return `${first} fetch for two visits`;
 });
 
+await check("Paper trading: buy, sell, value", async () => {
+  await page.goto(`${BASE}/paper`);
+  await page.evaluate(() => localStorage.removeItem("nivesh.paper.v1"));
+  await page.reload();
+  await page.getByText("Place a practice order").waitFor();
+  await page.getByRole("button", { name: "TCS", exact: true }).click();
+  await page.getByLabel("Quantity").fill("5");
+  await page.locator("form .font-display.text-2xl", { hasText: "₹" }).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.locator('[data-testid="paper-ok"]').waitFor();
+  await page.getByRole("button", { name: "Sell", exact: true }).first().click();
+  await page.getByLabel("Quantity").fill("2");
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByText(/Sold 2 TCS/).waitFor();
+  const held = await page.locator("table tbody tr").count();
+  await page.getByLabel("Quantity").fill("999999");
+  await page.getByRole("button", { name: "Buy", exact: true }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByText(/Not enough virtual cash/).waitFor();
+  await shot(page, "17-paper");
+  if (held !== 1) throw new Error(`expected 1 holding, got ${held}`);
+  return "buy 5, sell 2, over-limit rejected";
+});
+
+await check("Learn quiz saves progress and badge", async () => {
+  await page.goto(`${BASE}/learn/investing`);
+  await page.evaluate(() => localStorage.removeItem("nivesh.learn.v1"));
+  await page.reload();
+  const quiz = page.locator('[data-testid="learn-quiz"]');
+  await quiz.waitFor();
+  for (const a of ["6 years", "Low-risk options like savings, FD or liquid funds", "Reduces the damage from any single fall"]) {
+    await quiz.getByRole("button", { name: a }).click();
+  }
+  await quiz.getByText("3 / 3").waitFor();
+  await page.goto(`${BASE}/learn`);
+  await page.getByText("1 of 8 guides completed").waitFor();
+  return "3/3, progress saved";
+});
+
+await check("Trust page and Hindi toggle", async () => {
+  await page.goto(`${BASE}/about`);
+  await page.getByRole("heading", { name: "How Nivesh AI works" }).waitFor();
+  await page.getByText("Formulas we use").waitFor();
+  await page.getByRole("button", { name: "Change language" }).first().click();
+  await page.getByRole("heading", { name: "निवेश AI कैसे काम करता है" }).waitFor();
+  await page.getByText("ज़रूरी:").waitFor();
+  await page.goto(`${BASE}/`);
+  await page.getByText("आज एक नज़र में").waitFor();
+  await shot(page, "18-hindi-home");
+  await page.getByRole("button", { name: "Change language" }).first().click();
+  await page.getByText("Today at a glance").waitFor();
+  return "Hindi on and off";
+});
+
 await check("Disclaimer on every page", async () => {
-  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/markets", "/watchlists", "/markets/indices", "/markets/etfs", "/calculators", "/learn", "/charts", "/login", "/watchlist", "/account"]) {
+  for (const p of ["/", "/quiz", "/mf", "/sip", "/stocks", "/compare", "/screener", "/portfolio", "/news", "/markets", "/watchlists", "/markets/indices", "/markets/etfs", "/calculators", "/learn", "/charts", "/login", "/watchlist", "/account", "/paper", "/about"]) {
     await page.goto(BASE + p);
     await page.getByText("Important:").first().waitFor({ timeout: 10000 });
   }
@@ -418,6 +472,8 @@ for (const [n, path, waitText] of [
   ["calculators", "/calculators?c=retirement", "Corpus needed"],
   ["chart", "/charts?s=TCS", "50-day avg"],
   ["learn", "/learn/insurance", "Term life insurance"],
+  ["paper", "/paper", "Place a practice order"],
+  ["about", "/about", "Formulas we use"],
 ]) {
   await check(`Mobile 375px: ${n} (no sideways scroll)`, async () => {
     await mob.goto(BASE + path);

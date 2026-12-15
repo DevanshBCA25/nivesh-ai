@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import GuideArt from "@/components/GuideArt";
 import GuideChart from "@/components/GuideChart";
+import LearnQuiz from "@/components/LearnQuiz";
 import { Card } from "@/components/ui";
+import { T } from "@/lib/i18n";
 import { GUIDES } from "@/lib/learn";
 
 export function generateStaticParams() {
@@ -18,8 +20,8 @@ export default async function GuidePage({ params }: { params: Promise<{ topic: s
       <header className="card grid items-center gap-6 overflow-hidden p-0 md:grid-cols-[1.2fr_1fr]">
         <div className="p-6 sm:p-8">
           <div className="eyebrow">Personal Finance · Learn{g.minutes ? ` · ${g.minutes} min read` : ""}</div>
-          <h1 className="mt-2 font-display text-3xl text-cream sm:text-5xl">{g.title}</h1>
-          <p className="mt-3 max-w-xl text-muted">{g.summary}</p>
+          <h1 className="mt-2 font-display text-3xl text-cream sm:text-5xl"><T>{g.title}</T></h1>
+          <p className="mt-3 max-w-xl text-muted"><T>{g.summary}</T></p>
           <nav className="mt-5 flex flex-wrap gap-2 text-xs">
             {g.sections.map((s, i) => <a key={s.h} href={`#s${i}`} className="rounded-full border border-line bg-white/70 px-3 py-1 text-cream/80 hover:border-gold/50 hover:text-gold-light">{s.h}</a>)}
           </nav>
@@ -67,16 +69,16 @@ export default async function GuidePage({ params }: { params: Promise<{ topic: s
 
           {(g.dos || g.donts) && (
             <div className="grid gap-4 md:grid-cols-2">
-              {g.dos && <Card><div className="text-xs font-semibold uppercase tracking-wider text-emerald-600">Good habits</div>
+              {g.dos && <Card><div className="text-xs font-semibold uppercase tracking-wider text-emerald-600"><T>Good habits</T></div>
                 <ul className="mt-3 space-y-2 text-sm text-cream/90">{g.dos.map((d) => <li key={d} className="flex gap-2"><span className="text-emerald-600">✓</span>{d}</li>)}</ul></Card>}
-              {g.donts && <Card><div className="text-xs font-semibold uppercase tracking-wider text-rose-600">Avoid</div>
+              {g.donts && <Card><div className="text-xs font-semibold uppercase tracking-wider text-rose-600"><T>Avoid</T></div>
                 <ul className="mt-3 space-y-2 text-sm text-cream/90">{g.donts.map((d) => <li key={d} className="flex gap-2"><span className="text-rose-600">✕</span>{d}</li>)}</ul></Card>}
             </div>
           )}
 
           {g.faq && (
             <section>
-              <h2 className="font-display text-2xl text-cream">Common questions</h2>
+              <h2 className="font-display text-2xl text-cream"><T>Common questions</T></h2>
               <div className="mt-3 space-y-2">
                 {g.faq.map((f) => (
                   <details key={f.q} className="card group p-4">
@@ -89,16 +91,17 @@ export default async function GuidePage({ params }: { params: Promise<{ topic: s
               </div>
             </section>
           )}
+          {g.quiz && <LearnQuiz slug={g.slug} questions={g.quiz} />}
           <p className="text-xs text-muted">General education only, not advice. Rules and rates change; check official sources before acting.</p>
         </article>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Card>
-            <div className="eyebrow">Try it</div>
+            <div className="eyebrow"><T>Try it</T></div>
             <ul className="mt-3 space-y-2 text-sm">{g.tools.map((t) => <li key={t.href}><Link href={t.href} className="text-gold-light hover:underline">{t.label} →</Link></li>)}</ul>
           </Card>
           <Card>
-            <div className="eyebrow">More guides</div>
+            <div className="eyebrow"><T>More guides</T></div>
             <ul className="mt-3 space-y-3 text-sm">
               {GUIDES.filter((x) => x.slug !== g.slug).map((x) => (
                 <li key={x.slug}><Link href={`/learn/${x.slug}`} className="flex items-center gap-3 text-cream/90 hover:text-gold-light">

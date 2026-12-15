@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import Link from "next/link";
 import Disclaimer from "@/components/Disclaimer";
 import Nav from "@/components/Nav";
+import { T } from "@/lib/i18n";
 import TiltLayer from "@/components/TiltLayer";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -24,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <Disclaimer />
             <p className="mt-6 text-xs text-muted">
-              © Nivesh AI · Data: NSE, AMFI, mfapi.in · News: ET, Mint, Business Standard · Built for learning, not for trading signals.
+              © Nivesh AI · Data: NSE, AMFI, mfapi.in · News: ET, Mint, Business Standard · <T>Built for learning, not for trading signals.</T> · <Link href="/about" className="text-gold-light hover:underline"><T>How we work &amp; our data</T></Link>
             </p>
           </div>
         </footer>

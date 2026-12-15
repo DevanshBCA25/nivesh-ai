@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { T } from "@/lib/i18n";
 import HeroStage from "@/components/HeroStage";
 import NewsList from "@/components/NewsList";
 import { FundPreview, StockPreview } from "@/components/Previews";
@@ -19,21 +20,18 @@ export default function Home() {
     <div className="space-y-20">
       <section className="grid items-center gap-12 pt-6 sm:pt-12 lg:grid-cols-[1.15fr_1fr]">
        <div className="stagger">
-        <div className="eyebrow">Research, not recommendations</div>
+        <div className="eyebrow"><T>Research, not recommendations</T></div>
         <h1 className="mt-4 max-w-3xl font-display text-4xl leading-tight text-cream sm:text-6xl">
-          Understand your money with <span className="gold-text">clarity</span>.
+          <T>Understand your money with</T> <span className="gold-text"><T>clarity</T></span>.
         </h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted">
-          Clear, data-driven analysis of Indian mutual funds, SIPs and stocks. We never tell you what to buy.
-          We explain what the numbers mean, so you can decide with confidence.
-        </p>
+        <p className="mt-5 max-w-2xl text-lg text-muted"><T k="Clear, data-driven analysis of Indian mutual funds, SIPs and stocks. We never tell you what to buy. We explain what the numbers mean, so you can decide with confidence." /></p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/quiz" className="btn-gold px-6 py-3">Take the risk quiz</Link>
-          <Link href="/markets" className="btn-ghost px-6 py-3">See today&apos;s markets</Link>
+          <Link href="/quiz" className="btn-gold px-6 py-3"><T>Take the risk quiz</T></Link>
+          <Link href="/markets" className="btn-ghost px-6 py-3"><T k="See today's markets" /></Link>
         </div>
         <dl className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-line pt-6">
           {[["Official data", "AMFI & NSE"], ["Free forever", "No paywall"], ["Plain English", "AI explanations"]].map(([a, b]) => (
-            <div key={a}><dt className="font-display text-lg text-gold-light sm:text-xl">{a}</dt><dd className="mt-1 text-xs text-muted sm:text-sm">{b}</dd></div>
+            <div key={a}><dt className="font-display text-lg text-gold-light sm:text-xl"><T>{a}</T></dt><dd className="mt-1 text-xs text-muted sm:text-sm"><T>{b}</T></dd></div>
           ))}
         </dl>
        </div>
@@ -42,23 +40,23 @@ export default function Home() {
 
       <section className="space-y-10">
         <div>
-          <div className="eyebrow">Today at a glance</div>
-          <h2 className="mt-2 font-display text-3xl text-cream">Real numbers, ready to explore</h2>
+          <div className="eyebrow"><T>Today at a glance</T></div>
+          <h2 className="mt-2 font-display text-3xl text-cream"><T>Real numbers, ready to explore</T></h2>
         </div>
         <StockPreview title="Stocks" />
         <FundPreview title="Mutual funds" />
       </section>
 
       <section>
-        <div className="eyebrow">Tools</div>
-        <h2 className="mt-2 font-display text-3xl text-cream">Everything in one place</h2>
+        <div className="eyebrow"><T>Tools</T></div>
+        <h2 className="mt-2 font-display text-3xl text-cream"><T>Everything in one place</T></h2>
         <div className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tools.map((t) => (
             <Link key={t.href} href={t.href} className="card group p-6" data-tilt>
-              <div className="inline-block rounded-full bg-gradient-to-r from-indigo-500/10 to-fuchsia-500/10 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gold-light">{t.tag}</div>
-              <h3 className="mt-2 font-display text-xl text-cream">{t.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{t.body}</p>
-              <span className="mt-4 inline-block text-sm text-gold-light opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100">Open →</span>
+              <div className="inline-block rounded-full bg-gradient-to-r from-indigo-500/10 to-fuchsia-500/10 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gold-light"><T>{t.tag}</T></div>
+              <h3 className="mt-2 font-display text-xl text-cream"><T>{t.title}</T></h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted"><T>{t.body}</T></p>
+              <span className="mt-4 inline-block text-sm text-gold-light opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100"><T>Open →</T></span>
             </Link>
           ))}
         </div>
@@ -67,10 +65,10 @@ export default function Home() {
       <section>
         <div className="flex items-end justify-between">
           <div>
-            <div className="eyebrow">Market news</div>
-            <h2 className="mt-2 font-display text-3xl text-cream">Today&apos;s headlines</h2>
+            <div className="eyebrow"><T>Market news</T></div>
+            <h2 className="mt-2 font-display text-3xl text-cream"><T k="Today's headlines" /></h2>
           </div>
-          <Link href="/news" className="text-sm text-gold-light hover:underline">All news →</Link>
+          <Link href="/news" className="text-sm text-gold-light hover:underline"><T>All news →</T></Link>
         </div>
         <div className="mt-6"><NewsList limit={5} /></div>
       </section>

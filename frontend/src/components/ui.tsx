@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import { T, Tn } from "@/lib/i18n";
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-8">
-      {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-      <h1 className="mt-2 font-display text-3xl text-cream sm:text-4xl">{title}</h1>
-      {children && <div className="mt-3 max-w-2xl text-muted">{children}</div>}
+      {eyebrow && <div className="eyebrow"><T>{eyebrow}</T></div>}
+      <h1 className="mt-2 font-display text-3xl text-cream sm:text-4xl"><Tn node={title} /></h1>
+      {children && <div className="mt-3 max-w-2xl text-muted"><Tn node={children} /></div>}
     </div>
   );
 }
@@ -17,9 +18,9 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 export function Stat({ label, value, hint, valueClass = "" }: { label: string; value: string; hint?: string; valueClass?: string }) {
   return (
     <div className="card p-4 sm:p-5" data-tilt>
-      <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
+      <div className="text-xs uppercase tracking-wider text-muted"><T>{label}</T></div>
       <div className={`mt-2 font-display text-2xl sm:text-3xl ${valueClass || "text-cream"}`}>{value}</div>
-      {hint && <div className="mt-1.5 text-xs leading-snug text-muted">{hint}</div>}
+      {hint && <div className="mt-1.5 text-xs leading-snug text-muted"><T>{hint}</T></div>}
     </div>
   );
 }
